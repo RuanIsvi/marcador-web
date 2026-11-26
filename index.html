@@ -198,6 +198,10 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .stat + .stat { border-left: 1px solid var(--line); }
 .stat b { font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.1; }
 .stat span { font-size: 13px; color: var(--ink-soft); }
+.month-group { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.month-group:last-child { border-bottom: 0; }
+.month-group h3 { font-size: 17px; }
+.month-group h3 span { font-family: var(--sans); font-weight: 400; font-size: 14px; }
 .covers-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .covers-row .t { font-size: 13px; font-weight: 600; line-height: 1.2; margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .chart { width: 100%; height: auto; display: block; }
@@ -500,7 +504,9 @@ function finishesIn(prefix) {
   for (const b of S.books) for (const f of (b.finishes || [])) if (f.startsWith(prefix)) out.push({ book: b, date: f });
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-function logsIn(prefix) { return S.log.filter(l => l.date.startsWith(prefix)); }
+// leituras de livros abandonados não contam em páginas, gráfico e dias com leitura
+function logsIn(prefix) { return S.log.filter(l => l.date.startsWith(prefix) && countsBook(l.bookId)); }
+function countsBook(id) { const b = bookById(id); return !!b && b.status !== "abandonado"; }
 function pagesIn(prefix) { return Math.max(0, Math.round(logsIn(prefix).reduce((s, l) => s + (l.pages || 0), 0))); }
 function periodData(prefix) {
   const fin = finishesIn(prefix);
@@ -515,7 +521,8 @@ function periodData(prefix) {
   const progressed = [];
   for (const [id, r] of per) {
     const b = bookById(id);
-    if (!b || finIds.has(id) || r.pct <= 0.05) continue;
+    // livros abandonados não aparecem na lista (as páginas lidas continuam no total)
+    if (!b || finIds.has(id) || b.status === "abandonado" || r.pct <= 0.05) continue;
     progressed.push({ book: b, pages: Math.round(r.pages), pct: r.pct });
   }
   progressed.sort((a, b) => b.pct - a.pct);
@@ -958,7 +965,11 @@ function perfYear() {
   </section>
   <section>
     <div class="sec-head"><h2>Concluídos em ${y}</h2></div>
-    ${d.finished.length ? `<div class="covers-row">${d.finished.map(f => `<button class="shelf-item" data-open="${f.book.id}"><img class="cover" src="${coverSrc(f.book)}" alt="" loading="lazy"><span class="t">${esc(f.book.title)}</span><span class="a">${fmtDateShort(f.date)}</span></button>`).join("")}</div>` : `<p class="muted small">Nenhum livro concluído neste ano.</p>`}
+    ${d.finished.length ? MESES.map((mn, mi) => {
+      const fm = d.finished.filter(f => parseISO(f.date).getMonth() === mi);
+      if (!fm.length) return "";
+      return `<div class="month-group"><h3>${cap(mn)} <span class="muted num">· ${fm.length}</span></h3><div class="covers-row">${fm.map(f => `<button class="shelf-item" data-open="${f.book.id}"><img class="cover" src="${coverSrc(f.book)}" alt="" loading="lazy"><span class="t">${esc(f.book.title)}</span><span class="a">${fmtDateShort(f.date)}</span></button>`).join("")}</div></div>`;
+    }).join("") : `<p class="muted small">Nenhum livro concluído neste ano.</p>`}
   </section>
   ${hasActivity(String(y)) ? `<button class="btn btn-primary" data-summary="year:${y}">Ver resumo do ano e compartilhar</button>` : ""}`;
 }
@@ -1403,52 +1414,20 @@ async function drawSummary(kind, key, format) {
   x.beginPath(); x.moveTo(M, top); x.lineTo(W - M, top); x.stroke();
   top += st ? 70 : 46;
 
-  // áreas
+  // área dos livros concluídos
   const footerH = st ? 70 : 54;
-  const prog = d.progressed.slice();
-  const crowded = d.finished.length > 12;
-  const progH = prog.length ? (st ? (crowded ? 270 : 340) : (crowded ? 200 : 236)) : 0;
-  const finH = bottomLimit - footerH - progH - top - (st ? 60 : 44);
-
-  // seção concluídos
-  sectionLabel(x, d.finished.length ? "CONCLUÍDOS" : "NENHUM LIVRO CONCLUÍDO", M, top, W, GOLD);
+  const finH = bottomLimit - footerH - top - (st ? 40 : 28);
+  sectionLabel(x, d.finished.length ? (isYear ? "CONCLUÍDOS, MÊS A MÊS" : "CONCLUÍDOS") : "NENHUM LIVRO CONCLUÍDO", M, top, W, GOLD);
   top += 34;
   const imgs = await Promise.all(d.finished.map(f => loadImg(coverSrc(f.book), true).catch(() => loadImg(placeholderCover(f.book)))));
-  if (d.finished.length) {
-    drawGrid(x, d.finished.map((f, i) => ({ book: f.book, img: imgs[i] })), M, top, W - 2 * M, finH - 34, format);
+  const items = d.finished.map((f, i) => ({ book: f.book, date: f.date, img: imgs[i] }));
+  if (!items.length) {
+    x.fillStyle = SOFT; x.font = `italic 400 38px Fraunces, Georgia, serif`; x.textAlign = "center";
+    x.fillText("O próximo capítulo começa agora.", W / 2, top + 90);
+  } else if (isYear) {
+    drawByMonth(x, items, M, top + 6, W - 2 * M, finH - 40, format);
   } else {
-    x.fillStyle = SOFT; x.font = `italic 400 38px Fraunces, Georgia, serif`;
-    x.fillText(d.pages ? "Mas a leitura andou. Veja abaixo." : "O próximo capítulo começa agora.", W / 2, top + 70);
-  }
-  top = bottomLimit - footerH - progH;
-
-  // seção em andamento
-  if (prog.length) {
-    sectionLabel(x, isYear ? "TAMBÉM AVANCEI EM" : "TAMBÉM AVANCEI EM", M, top, W, GOLD);
-    const ty = top + 40;
-    const maxShow = 5;
-    const shown = prog.length > maxShow ? prog.slice(0, maxShow - 1) : prog;
-    const extra = prog.length - shown.length;
-    const slots = shown.length + (extra ? 1 : 0);
-    const ch = progH - 40 - 72;
-    const cw = Math.min(ch / 1.5, (W - 2 * M - (slots - 1) * 60) / slots);
-    const totalW = slots * cw + (slots - 1) * 60;
-    let sx = (W - totalW) / 2;
-    const pimgs = await Promise.all(shown.map(p => loadImg(coverSrc(p.book), true).catch(() => loadImg(placeholderCover(p.book)))));
-    const slotW = cw + 36;
-    const lfs = st ? 21 : 19;
-    shown.forEach((p, i) => {
-      drawBook(x, pimgs[i], sx, ty, cw, ch);
-      x.textAlign = "center"; x.fillStyle = INK; x.font = `600 ${lfs}px "Source Sans 3", Arial, sans-serif`;
-      x.fillText(ellipsize(x, p.book.title, slotW), sx + cw / 2, ty + ch + lfs + 10);
-      x.fillStyle = ACC;
-      x.fillText(ellipsize(x, p.pages ? `+${fmtN(p.pages)} p.` : `+${fmtN(p.pct)}%`, slotW), sx + cw / 2, ty + ch + lfs * 2 + 14);
-      sx += cw + 60;
-    });
-    if (extra) {
-      x.strokeStyle = LINE; x.lineWidth = 2; roundRect(x, sx, ty, cw, ch, 8); x.stroke();
-      x.fillStyle = SOFT; x.font = `600 40px Fraunces, Georgia, serif`; x.textAlign = "center"; x.fillText(`+${extra}`, sx + cw / 2, ty + ch / 2 + 14);
-    }
+    drawGrid(x, items, M, top, W - 2 * M, finH - 34, format);
   }
 
   // rodapé
@@ -1546,6 +1525,78 @@ function drawGrid(x, items, X, Y, w, h, format) {
     }
     y0 += best.cw * 1.5 + best.textH + best.gapY;
   }
+}
+function drawByMonth(x, items, X, Y, w, h, format) {
+  const st = format === "stories";
+  const groups = [];
+  for (const it of items) {
+    const m = parseISO(it.date).getMonth();
+    let g = groups.find(g => g.m === m);
+    if (!g) { g = { m, items: [] }; groups.push(g); }
+    g.items.push(it);
+  }
+  groups.sort((a, b) => a.m - b.m);
+  const n = groups.length;
+  const labelW = st ? 150 : 140;
+  const gx = st ? 22 : 18;
+  const gapY = n > 8 ? (st ? 18 : 12) : (st ? 30 : 20);
+  const availW = w - labelW;
+  const rowH = (h - (n - 1) * gapY) / n;
+  const maxPer = Math.max(...groups.map(g => g.items.length));
+  const maxCover = st ? 190 : 150;
+  // a capa usa toda a altura da linha; o título vai ao lado se houver espaço, senão embaixo, senão some
+  const slotW = (availW - (maxPer - 1) * gx) / maxPer;
+  const cwH = Math.min(maxCover, rowH / 1.5);
+  let mode = "none", cw, fs = 0, textW = 0, textH = 0, perRow = maxPer;
+  if (slotW - Math.min(cwH, slotW) - 14 >= 88) {
+    mode = "side"; cw = cwH; textW = Math.min(st ? 280 : 240, slotW - cw - 14);
+    fs = Math.max(15, Math.min(st ? 24 : 22, cw * .2));
+  } else {
+    fs = st ? 19 : 17; textH = fs * 1.2 + 8;
+    cw = Math.min(maxCover, slotW, (rowH - textH) / 1.5);
+    if (cw >= 78) mode = "below";
+    else { textH = 0; cw = Math.min(maxCover, slotW, rowH / 1.5); }
+  }
+  if (cw < 34) { cw = Math.max(34, Math.min(rowH / 1.5, maxCover)); perRow = Math.max(1, Math.floor((availW + gx) / (cw + gx))); }
+  const itemW = mode === "side" ? cw + 14 + textW : cw;
+  const contentH = cw * 1.5 + textH;
+  let y = Y + Math.max(0, (h - (n * rowH + (n - 1) * gapY)) / 2);
+  groups.forEach((g, gi) => {
+    const cy = y + rowH / 2;
+    // rótulo do mês
+    x.textAlign = "left"; x.fillStyle = "#2A251E";
+    x.font = `600 ${st ? 34 : 30}px Fraunces, Georgia, serif`;
+    x.fillText(cap(MESES[g.m]).slice(0, 3), X, cy + (st ? 2 : 0));
+    x.fillStyle = "#6E6453"; x.font = `400 ${st ? 20 : 18}px "Source Sans 3", Arial, sans-serif`;
+    x.fillText(g.items.length === 1 ? "1 livro" : `${g.items.length} livros`, X, cy + (st ? 30 : 26));
+    // capas
+    const shown = g.items.length > perRow ? g.items.slice(0, perRow - 1) : g.items;
+    const extra = g.items.length - shown.length;
+    let bx = X + labelW;
+    const by = cy - contentH / 2;
+    shown.forEach(it => {
+      drawBook(x, it.img, bx, by, cw, cw * 1.5);
+      x.fillStyle = "#2A251E"; x.font = `600 ${fs}px "Source Sans 3", Arial, sans-serif`;
+      if (mode === "side") {
+        const maxLines = Math.max(1, Math.min(4, Math.floor(cw * 1.5 / (fs * 1.22))));
+        const ls = wrapLines(x, it.book.title, textW, maxLines);
+        const blockH = ls.length * fs * 1.22;
+        x.textAlign = "left";
+        ls.forEach((l, i) => x.fillText(l, bx + cw + 14, cy - blockH / 2 + fs * .95 + i * fs * 1.22));
+      } else if (mode === "below") {
+        x.textAlign = "center";
+        x.fillText(ellipsize(x, it.book.title, cw + gx * .8), bx + cw / 2, by + cw * 1.5 + fs + 4);
+      }
+      bx += itemW + gx;
+    });
+    if (extra) {
+      x.strokeStyle = "#DCCDA4"; x.lineWidth = 2; roundRect(x, bx, by, cw, cw * 1.5, 5); x.stroke();
+      x.fillStyle = "#6E6453"; x.textAlign = "center"; x.font = `600 ${Math.round(cw * .34)}px Fraunces, Georgia, serif`; x.fillText(`+${extra}`, bx + cw / 2, by + cw * .85);
+    }
+    // divisória
+    if (gi < n - 1) { x.strokeStyle = "rgba(179,132,58,.28)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X, y + rowH + gapY / 2); x.lineTo(X + w, y + rowH + gapY / 2); x.stroke(); }
+    y += rowH + gapY;
+  });
 }
 let fontsOK = false;
 async function fontsReady() {
