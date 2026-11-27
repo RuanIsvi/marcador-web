@@ -1179,7 +1179,7 @@ function viewHoje() {
   ${cloudOn() && ["token", "permissao", "repo"].includes(CLOUD.error) ? `<div class="demo-banner" style="background:color-mix(in srgb, var(--rose) 14%, transparent)"><span><b>O backup na nuvem parou.</b> ${CLOUD.error === "token" ? "O token do GitHub expirou." : "O GitHub recusou o acesso."}</span><button class="mini-btn primary" data-act="goals">Resolver</button></div>` : ""}
   <section class="greet" aria-label="Saudação">
     <h1>${esc(greeting(now).hello)}${S.name ? "," : "!"}</h1>
-    <p>${greeting(now).ask}${S.name ? "" : ` <button class="link" data-act="goals">Como você quer ser chamado?</button>`}</p>
+    <p>${greeting(now).ask}${S.name ? "" : ` <button class="link" data-act="goals">Como posso te chamar?</button>`}</p>
   </section>
   <section class="quote-card" aria-label="Frase do dia">
     <span class="eyebrow">Frase do dia · ${now.getDate()} de ${MESES[m]}</span>
