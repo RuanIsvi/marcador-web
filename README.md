@@ -18,10 +18,10 @@
 
 <table align="center">
   <tr>
-    <td align="center"><img src="screens/hoje.png" width="200" alt="Tela Hoje"><br><sub><b>Hoje</b><br>frase do dia e metas</sub></td>
-    <td align="center"><img src="screens/estante.png" width="200" alt="Estante"><br><sub><b>Estante</b><br>todos os seus livros</sub></td>
-    <td align="center"><img src="screens/calendario.png" width="200" alt="Calendário de leitura"><br><sub><b>Desempenho</b><br>calendário de leitura</sub></td>
-    <td align="center"><img src="screens/modo-foco.png" width="200" alt="Modo foco"><br><sub><b>Modo foco</b><br>timer e cronômetro</sub></td>
+    <td align="center"><img src="hoje.png" width="200" alt="Tela Hoje"><br><sub><b>Hoje</b><br>frase do dia e metas</sub></td>
+    <td align="center"><img src="estante.png" width="200" alt="Estante"><br><sub><b>Estante</b><br>todos os seus livros</sub></td>
+    <td align="center"><img src="calendario.png" width="200" alt="Calendário de leitura"><br><sub><b>Desempenho</b><br>calendário de leitura</sub></td>
+    <td align="center"><img src="modo-foco.png" width="200" alt="Modo foco"><br><sub><b>Modo foco</b><br>timer e cronômetro</sub></td>
   </tr>
 </table>
 
@@ -111,5 +111,5 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <br>
 
 <p align="center">
-  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Freitas</a> · 2026</sub>
+  <sub>Feito por <a href="https://github.com/ruanisvi">Lucas Santos</a> · 2026</sub>
 </p>
