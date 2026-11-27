@@ -50,7 +50,13 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
-  --nav-h: 64px;
+  --nav-h: 66px;
+  --nav-gap: 12px;
+  --nav-bg: rgba(252, 248, 236, .80);
+  --nav-border: rgba(224, 211, 176, .9);
+  --nav-shadow: 0 10px 30px rgba(60, 40, 10, .16), 0 2px 6px rgba(60, 40, 10, .08);
+  --glow: rgba(46, 91, 79, .16);
+  --glow-ring: rgba(46, 91, 79, .30);
   color-scheme: light;
 }
 /* Tema escuro: papel à luz de abajur. Marrom quente, nunca preto puro. */
@@ -73,6 +79,11 @@
   --fab-shadow: rgba(0, 0, 0, .45);
   --scrim: rgba(0, 0, 0, .6);
   --seg-on: #4A3E30;
+  --nav-bg: rgba(36, 31, 25, .78);
+  --nav-border: rgba(239, 230, 209, .10);
+  --nav-shadow: 0 12px 34px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .3);
+  --glow: rgba(121, 174, 155, .16);
+  --glow-ring: rgba(121, 174, 155, .38);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -118,7 +129,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--sat)
 main {
   max-width: 560px; margin: 0 auto;
   padding-left: max(16px, var(--sal)); padding-right: max(16px, var(--sar));
-  padding-block: 20px calc(var(--nav-h) + var(--sab) + 96px);
+  padding-block: 20px calc(var(--nav-h) + var(--nav-gap) + var(--sab) + 104px);
   display: flex; flex-direction: column; gap: 28px;
 }
 section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -126,19 +137,64 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .sec-head h2 { font-size: 21px; }
 .link { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 6px 0; }
 
+/* Rodapé flutuante: vidro fosco semitransparente, solto das bordas */
 .tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: var(--card); border-top: 1px solid var(--line);
-  padding-bottom: var(--sab); padding-left: var(--sal); padding-right: var(--sar);
+  position: fixed; z-index: 20;
+  left: max(14px, calc(var(--sal) + 14px)); right: max(14px, calc(var(--sar) + 14px));
+  bottom: calc(var(--sab) + var(--nav-gap));
+  max-width: 520px; margin: 0 auto;
+  border-radius: 24px;
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--nav-border);
+  box-shadow: var(--nav-shadow);
 }
-.tabbar-in { max-width: 560px; margin: 0 auto; height: var(--nav-h); display: grid; grid-template-columns: repeat(3, 1fr); }
-.tab { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
-.tab svg { width: 24px; height: 24px; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar { background: var(--card); }
+}
+.tabbar-in { height: var(--nav-h); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px; gap: 4px; }
+.tab {
+  position: relative; isolation: isolate;
+  border: 0; background: none; border-radius: 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 12.5px; font-weight: 600; color: var(--ink-soft);
+  transition: color .25s ease, transform .15s ease;
+}
+.tab svg { width: 24px; height: 24px; transition: transform .3s cubic-bezier(.2, .8, .2, 1.4); }
+/* brilho suave atrás da aba selecionada */
+.tab::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: radial-gradient(120% 140% at 50% 30%, var(--glow) 0%, transparent 70%);
+  box-shadow: 0 0 0 1px transparent, 0 0 0 transparent;
+  opacity: 0; transform: scale(.85);
+  transition: opacity .35s ease, transform .35s cubic-bezier(.2, .8, .2, 1.2), box-shadow .35s ease;
+}
 .tab[aria-current="page"] { color: var(--accent); }
+.tab[aria-current="page"] svg { transform: translateY(-1px) scale(1.06); }
+.tab[aria-current="page"]::before {
+  opacity: 1; transform: scale(1);
+  box-shadow: inset 0 0 0 1px var(--glow-ring), 0 0 18px var(--glow);
+}
+.tab:active { transform: scale(.95); }
+/* pulso de luz ao tocar */
+.tab.pulse::after {
+  content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: 20px; pointer-events: none;
+  box-shadow: 0 0 0 0 var(--glow-ring);
+  animation: tabpulse .6s ease-out;
+}
+@keyframes tabpulse {
+  from { box-shadow: 0 0 0 0 var(--glow-ring); opacity: 1; }
+  to { box-shadow: 0 0 0 10px transparent; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab, .tab svg, .tab::before { transition: none; }
+  .tab.pulse::after { animation: none; }
+}
 .fab {
   position: fixed; z-index: 21;
   right: max(18px, calc(var(--sar) + 18px));
-  bottom: calc(var(--nav-h) + var(--sab) + 18px);
+  bottom: calc(var(--nav-h) + var(--nav-gap) + var(--sab) + 16px);
   height: 56px; padding: 0 22px 0 18px; border-radius: 28px; border: 0;
   background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 16px;
   display: flex; align-items: center; gap: 8px;
@@ -338,7 +394,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .sum-wrap.stories .sum-preview { max-width: 300px; }
 .sum-wrap.feed .sum-preview { max-width: 420px; }
 
-.toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--sab) + 90px); transform: translate(-50%, 20px); opacity: 0; z-index: 80;
+.toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--nav-gap) + var(--sab) + 90px); transform: translate(-50%, 20px); opacity: 0; z-index: 80;
   background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
@@ -2323,7 +2379,8 @@ function seedDemo() {
    ===================================================================== */
 document.addEventListener("click", e => {
   if (e.target.closest(".layer")) return;
-  const t = e.target.closest("[data-tab]"); if (t) return setTab(t.dataset.tab);
+  const t = e.target.closest("[data-tab]");
+  if (t) { t.classList.remove("pulse"); void t.offsetWidth; t.classList.add("pulse"); setTimeout(() => t.classList.remove("pulse"), 650); return setTab(t.dataset.tab); }
   const o = e.target.closest("[data-open]"); if (o) return openBook(o.dataset.open);
   const u = e.target.closest("[data-update]"); if (u) return openUpdate(u.dataset.update);
   const fc = e.target.closest("[data-focus]"); if (fc) return openFocus(fc.dataset.focus);
