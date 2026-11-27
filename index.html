@@ -315,7 +315,9 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   transform: translateY(100%); transition: transform .26s cubic-bezier(.2, .8, .2, 1); pointer-events: auto;
   display: flex; flex-direction: column; gap: 18px;
 }
-.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 4px; flex: none; }
+.sheet .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 4px; flex: none; position: relative; }
+.sheet .grab::after { content: ""; position: absolute; inset: -14px -60px; }
+.sheet { touch-action: pan-y; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sheet-head h2 { font-size: 22px; }
 .open .scrim { opacity: 1; }
@@ -856,11 +858,62 @@ function openLayer(html, { full = false, onClose, onMount } = {}) {
   $("#layers").appendChild(el);
   const entry = { el, onClose };
   stack.push(entry);
-  if (!full) el.querySelector(".scrim").addEventListener("click", () => closeLayer());
+  if (!full) {
+    el.querySelector(".scrim").addEventListener("click", () => closeLayer());
+    enableSwipeDown(el.querySelector(".sheet"), el.querySelector(".scrim"), entry);
+  }
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("open")));
   if (historyOK) { try { history.pushState({ layer: stack.length }, ""); } catch (e) { historyOK = false; } }
   if (onMount) onMount(el.querySelector(full ? ".full" : ".sheet"));
   return el;
+}
+/* Arrastar a folha para baixo para fechar (de qualquer ponto, quando ela está rolada até o topo) */
+function enableSwipeDown(sheet, scrim, entry) {
+  let startY = 0, startX = 0, lastY = 0, lastT = 0, vel = 0, dy = 0, eligible = false, dragging = false;
+  const NO_DRAG = "input, textarea, select, .chip-row, .stepper";
+  sheet.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || entry.closing) { eligible = false; return; }
+    const t = e.touches[0];
+    // só pode fechar se o gesto já começa com a folha rolada até o topo
+    eligible = !e.target.closest(NO_DRAG) && sheet.scrollTop <= 1;
+    startY = lastY = t.clientY; startX = t.clientX; lastT = performance.now(); vel = 0; dy = 0; dragging = false;
+  }, { passive: true });
+  sheet.addEventListener("touchmove", e => {
+    if (!eligible) return;
+    const t = e.touches[0];
+    const ddy = t.clientY - startY, ddx = t.clientX - startX;
+    if (!dragging) {
+      // só começa se o movimento for para baixo, mais vertical que horizontal, e a folha estiver no topo
+      if (ddy > 8 && Math.abs(ddy) > Math.abs(ddx) * 1.2 && sheet.scrollTop <= 0) {
+        dragging = true; startY = t.clientY;
+        sheet.style.transition = "none"; scrim.style.transition = "none";
+        document.activeElement && document.activeElement.blur && sheet.contains(document.activeElement) && document.activeElement.blur();
+      } else if (ddy < -4 || Math.abs(ddx) > 12) { eligible = false; return; }
+      else return;
+    }
+    e.preventDefault();
+    const now = performance.now();
+    vel = (t.clientY - lastY) / Math.max(1, now - lastT);
+    lastY = t.clientY; lastT = now;
+    dy = Math.max(0, t.clientY - startY);
+    sheet.style.transform = `translateY(${dy}px)`;
+    scrim.style.opacity = String(Math.max(0, 1 - dy / (sheet.offsetHeight || 1)));
+  }, { passive: false });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false; eligible = false;
+    sheet.style.transition = ""; scrim.style.transition = "";
+    if (dy > Math.min(160, sheet.offsetHeight * .25) || (vel > .45 && dy > 30)) {
+      entry.closing = true;
+      sheet.style.transform = "translateY(100%)";
+      scrim.style.opacity = "0";
+      closeLayer();
+    } else {
+      sheet.style.transform = ""; scrim.style.opacity = "";
+    }
+  };
+  sheet.addEventListener("touchend", end);
+  sheet.addEventListener("touchcancel", end);
 }
 function removeTop() {
   const e = stack.pop();
