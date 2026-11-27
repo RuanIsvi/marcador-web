@@ -640,18 +640,55 @@ function setStatus(book, st, opts = {}) {
     if (max && (book.progress || 0) < max && !opts.noLog) addLog(book, max - (book.progress || 0), opts.date);
     if (max) book.progress = max;
     book.finishes = book.finishes || [];
-    book.finishes.push(opts.date || today());
+    const endDate = opts.date || today();
+    const reads = readsOf(book);
+    book.finishes.push(endDate);
     book.finishes.sort();
+    reads.push({ start: book.startedAt && book.startedAt <= endDate ? book.startedAt : null, end: endDate });
+    book.reads = reads;
   } else if (st === "relendo") {
+    book.reads = readsOf(book); // guarda o início da leitura anterior antes de recomeçar
     book.progress = 0;
     book.startedAt = today();
   } else if (st === "lendo") {
-    if (prev === "lido") book.progress = 0;
+    if (prev === "lido") { book.reads = readsOf(book); book.progress = 0; book.startedAt = today(); }
     if (!book.startedAt || prev === "nao_lido") book.startedAt = today();
   }
   book.status = st;
   book.updatedAt = Date.now();
   save();
+}
+
+/* ---------- Início e duração da leitura ---------- */
+// cada conclusão guarda o início daquela leitura (null = indeterminado)
+function readsOf(b) {
+  const fins = (b.finishes || []).slice().sort();
+  const reads = (b.reads || []).filter(r => fins.includes(r.end));
+  return fins.map((f, i) => {
+    const r = reads.find(x => x.end === f);
+    if (r) return { start: r.start || null, end: f };
+    // dados antigos: usa o início atual só para a última leitura, se fizer sentido
+    const prev = i ? fins[i - 1] : "";
+    const st = i === fins.length - 1 && b.startedAt && b.startedAt <= f && (!prev || b.startedAt > prev) ? b.startedAt : null;
+    return { start: st, end: f };
+  });
+}
+function setReadStart(b, end, start) {
+  const list = readsOf(b);
+  const r = list.find(x => x.end === end);
+  if (r) r.start = start || null;
+  b.reads = list;
+}
+const daysBetween = (a, z) => Math.round((parseISO(z) - parseISO(a)) / 864e5) + 1;
+function readingSpan(b) {
+  // retorna texto curto para a leitura atual ou a última concluída
+  if (b.status === "nao_lido") return "";
+  if (b.status === "lido") {
+    const last = readsOf(b).pop();
+    return last && last.start ? `Leitura em ${plural(daysBetween(last.start, last.end), "dia", "dias")}` : "";
+  }
+  if ((b.status === "lendo" || b.status === "relendo") && b.startedAt) return `Lendo há ${plural(daysBetween(b.startedAt, today()), "dia", "dias")}`;
+  return "";
 }
 
 /* ---------- Estatísticas ---------- */
@@ -1252,6 +1289,13 @@ function openDay(date) {
   });
 }
 
+function avgFinishLine(finished) {
+  const spans = finished.map(f => { const r = readsOf(f.book).find(x => x.end === f.date); return r && r.start ? { d: daysBetween(r.start, r.end), b: f.book } : null; }).filter(Boolean);
+  if (!spans.length) return finished.length ? `<div class="time-line"><span>Registre a data de início dos livros para ver quanto tempo você leva para terminar cada um.</span></div>` : "";
+  const avg = spans.reduce((t, x) => t + x.d, 0) / spans.length;
+  const fast = spans.reduce((a, x) => x.d < a.d ? x : a);
+  return `<div class="time-line"><span>Tempo médio para terminar: <b>${plural(Math.round(avg), "dia", "dias")}</b></span>${spans.length > 1 ? `<span>Mais rápido: <b>${esc(fast.b.title)}</b> (${plural(fast.d, "dia", "dias")})</span>` : ""}<span>com base em ${plural(spans.length, "livro", "livros")}${spans.length < finished.length ? ` de ${finished.length}` : ""}</span></div>`;
+}
 function perfYear() {
   const y = perfY;
   const d = periodData(String(y));
@@ -1282,6 +1326,7 @@ function perfYear() {
     <div class="stat"><b class="num">${d.pages ? MESES_C[bestM] : "—"}</b><span>mês com mais páginas</span></div>
   </div>
   ${timeLine(String(y))}
+  ${avgFinishLine(d.finished)}
   ${gy ? `<div class="goal"><div class="bar gold"><i style="width:${Math.min(100, d.finished.length / gy * 100)}%"></i></div><div class="pace num">${fmtN(Math.min(100, d.finished.length / gy * 100))}% da meta anual</div></div>` : `<button class="link" style="align-self:flex-start" data-act="goals">Definir meta para ${y}</button>`}
   <section>
     <div class="sec-head"><h2>Livros por mês</h2>${goals.some(Boolean) ? `<span class="muted small">tracejado: meta</span>` : ""}</div>
@@ -1326,6 +1371,10 @@ function openBook(id) {
       <div class="bar"><i style="width:${pct(b)}%"></i></div>
       <div class="btn-row" style="margin-top:6px"><button class="btn btn-primary" data-update="${b.id}">Atualizar ${isKindle(b) ? "%" : "página"}</button><button class="btn btn-soft" data-focus="${b.id}">Modo foco</button></div>
     </div>
+    ${b.status !== "nao_lido" ? `<div class="field"><span>Leitura</span><div class="log">
+      <div><span>Início</span><span style="display:flex;gap:12px;align-items:baseline"><span class="num">${b.startedAt || (b.status === "lido" && (readsOf(b).pop() || {}).start) ? fmtDate(b.status === "lido" ? (readsOf(b).pop() || {}).start || b.startedAt : b.startedAt) : `<span class="muted">indeterminado</span>`}</span><button class="link" data-editstart>${(b.status === "lido" ? (readsOf(b).pop() || {}).start : b.startedAt) ? "Alterar" : "Definir"}</button></span></div>
+      ${readingSpan(b) ? `<div><span>Duração</span><span class="num">${readingSpan(b)}</span></div>` : ""}
+    </div><div class="start-slot"></div></div>` : ""}
     ${bookTimeBlock(b)}
     ${(b.finishes || []).length ? `<div class="field"><span>Concluído em</span><div class="log">${b.finishes.slice().reverse().map((f, i) => `<div><span>${fmtDate(f)}</span><span style="display:flex;gap:14px"><button class="link" data-sharefin="${b.finishes[b.finishes.length - 1 - i]}">Compartilhar</button><button class="link" data-editfin="${b.finishes.length - 1 - i}">Alterar data</button></span></div>`).join("")}</div>${b.status === "lido" ? `<button class="btn btn-soft" data-sharefin="${b.finishes.slice().sort().pop()}" style="margin-top:4px">Compartilhar conquista</button>` : ""}</div>` : ""}
     ${logs.length ? `<div class="field"><span>Últimas atualizações</span><div class="log">${logs.map(l => `<div class="num"><span>${fmtDateShort(l.date)}</span><span>${isKindle(b) ? `${l.pct > 0 ? "+" : ""}${fmtN(l.pct, 1)}%` : `${l.pages > 0 ? "+" : ""}${fmtN(l.pages)} p.`}</span></div>`).join("")}</div></div>` : ""}
@@ -1350,6 +1399,28 @@ function openBook(id) {
           setTimeout(() => openBook(b.id), 300);
           return;
         }
+        if (e.target.closest("[data-editstart]")) {
+          const slot = $(".start-slot", sh);
+          const lastRead = b.status === "lido" ? readsOf(b).pop() : null;
+          const cur = lastRead ? lastRead.start : b.startedAt;
+          const maxD = lastRead ? lastRead.end : today();
+          slot.innerHTML = `<div class="confirm-box"><label class="field"><span>Quando você começou a ler?</span><input class="input" type="date" id="st-date" value="${cur || ""}" max="${maxD}"></label>
+            <div class="btn-row"><button class="btn btn-soft" data-x>Cancelar</button><button class="btn btn-soft" data-clear>Indeterminado</button><button class="btn btn-primary" data-ok>Salvar</button></div></div>`;
+          const apply = v => {
+            if (lastRead) setReadStart(b, lastRead.end, v);
+            if (!lastRead || b.startedAt === cur || !b.startedAt) b.startedAt = v || null;
+            save(); render(); closeLayer(); setTimeout(() => openBook(b.id), 300);
+            toast(v ? "Início salvo" : "Início marcado como indeterminado");
+          };
+          slot.querySelector("[data-x]").onclick = () => slot.innerHTML = "";
+          slot.querySelector("[data-clear]").onclick = () => apply(null);
+          slot.querySelector("[data-ok]").onclick = () => {
+            const v = $("#st-date", slot).value;
+            if (v && v > maxD) { toast("O início não pode ser depois do fim da leitura."); return; }
+            apply(v || null);
+          };
+          return;
+        }
         const sf = e.target.closest("[data-sharefin]");
         if (sf) { const d = sf.dataset.sharefin; closeLayer(); setTimeout(() => openFinished(b.id, d), 300); return; }
         const ed = e.target.closest("[data-editfin]");
@@ -1361,7 +1432,9 @@ function openBook(id) {
           slot.querySelector("[data-ok]").onclick = () => {
             const v = $("#fin-date", slot).value;
             if (!v) return;
-            b.finishes[i] = v; b.finishes.sort(); save(); render(); closeLayer(); setTimeout(() => openBook(b.id), 300); toast("Data alterada");
+            const reads = readsOf(b); const old = b.finishes[i];
+            const rr = reads.find(r => r.end === old); if (rr) { rr.end = v; if (rr.start && rr.start > v) rr.start = v; }
+            b.finishes[i] = v; b.finishes.sort(); b.reads = reads; save(); render(); closeLayer(); setTimeout(() => openBook(b.id), 300); toast("Data alterada");
           };
           return;
         }
@@ -1448,6 +1521,12 @@ function openUpdate(id) {
 /* =====================================================================
    Folha: cadastrar / editar livro
    ===================================================================== */
+function startField(value, hiddenAtStart) {
+  return `<div class="field" id="f-start-wrap" ${hiddenAtStart ? "hidden" : ""}><span>Quando começou a ler? <small class="muted">(vazio = indeterminado)</small></span>
+    <div class="isbn-row"><input class="input" type="date" id="f-start" value="${value || ""}" max="${today()}"><button class="btn btn-soft" type="button" data-start-today>Hoje</button></div>
+    ${value ? `<button class="link" type="button" data-start-clear style="align-self:flex-start">Marcar como indeterminado</button>` : ""}
+  </div>`;
+}
 function openAdd(existing) {
   const b = existing ? Object.assign({}, existing) : { id: uid(), isbn: "", title: "", authors: "", pages: 0, format: "fisico", cover: "", status: "nao_lido", progress: 0, finishes: [], log: [] };
   const editing = !!existing;
@@ -1471,10 +1550,11 @@ function openAdd(existing) {
       <div class="field"><span>Formato</span><div class="seg" role="group"><button data-fmt="fisico" aria-pressed="${b.format !== "kindle"}">Físico</button><button data-fmt="kindle" aria-pressed="${b.format === "kindle"}">Kindle</button></div></div>
     </div>
     <p class="muted small" id="f-fmt-hint" style="margin:-8px 0 0">${b.format === "kindle" ? "No Kindle você atualiza em porcentagem. Com o nº de páginas preenchido, o app converte em páginas para as suas estatísticas." : "No livro físico você atualiza pela página em que parou."}</p>
-    ${editing ? "" : `
+    ${editing ? (b.status !== "nao_lido" ? startField(b.status === "lido" ? ((readsOf(b).pop() || {}).start || "") : (b.startedAt || ""), false) : "") : `
     <div class="field"><span>Status</span>
       <div class="status-grid" role="group">${["nao_lido", "lendo", "lido"].map(k => `<button data-fst="${k}" aria-pressed="${b.status === k}">${STATUS[k]}</button>`).join("")}</div>
     </div>
+    ${startField("", true)}
     <label class="field" id="f-fin-wrap" hidden><span>Quando você terminou?</span><input class="input" type="date" id="f-fin" value="${today()}" max="${today()}"></label>`}
     <div class="btn-row"><button class="btn btn-soft" data-cancel>Cancelar</button><button class="btn btn-primary" data-save>${editing ? "Salvar" : "Adicionar à estante"}</button></div>`;
   openLayer(html, {
@@ -1519,6 +1599,7 @@ function openAdd(existing) {
           b.status = fs.dataset.fst;
           $$("[data-fst]", sh).forEach(x => x.setAttribute("aria-pressed", x === fs));
           $("#f-fin-wrap", sh).hidden = b.status !== "lido";
+          $("#f-start-wrap", sh).hidden = b.status === "nao_lido";
           return;
         }
         if (e.target.closest("[data-lookup]")) {
@@ -1547,8 +1628,15 @@ function openAdd(existing) {
           btn.disabled = false; btn.textContent = "Buscar";
           return;
         }
+        if (e.target.closest("[data-start-today]")) { $("#f-start", sh).value = today(); return; }
+        if (e.target.closest("[data-start-clear]")) { $("#f-start", sh).value = ""; return; }
         if (e.target.closest("[data-cancel]")) { closeLayer(); return; }
         if (e.target.closest("[data-save]")) {
+          const startIn = $("#f-start", sh);
+          const startV = startIn ? startIn.value || null : undefined;
+          const finIn = $("#f-fin", sh);
+          if (startV && startV > today()) { msg.innerHTML = `<p class="note err">A data de início não pode estar no futuro.</p>`; return; }
+          if (!editing && b.status === "lido" && startV && finIn && finIn.value && startV > finIn.value) { msg.innerHTML = `<p class="note err">O início precisa ser antes da data em que você terminou.</p>`; return; }
           const title = $("#f-title", sh).value.trim();
           if (!title) { msg.innerHTML = `<p class="note err">Dê um título ao livro antes de salvar.</p>`; $("#f-title", sh).focus(); return; }
           const pages = Math.max(0, Math.round(Number($("#f-pages", sh).value) || 0));
@@ -1559,6 +1647,10 @@ function openAdd(existing) {
             const orig = bookById(b.id);
             const fmtChanged = orig.format !== b.format;
             Object.assign(orig, { title: b.title, authors: b.authors, isbn: b.isbn, pages, format: b.format, cover: b.cover, coverUrl: b.coverUrl || "", updatedAt: Date.now() });
+            if (startV !== undefined) {
+              if (orig.status === "lido") { const lr = readsOf(orig).pop(); if (lr) { if (startV && startV > lr.end) { msg.innerHTML = `<p class="note err">O início precisa ser antes do fim da leitura.</p>`; return; } setReadStart(orig, lr.end, startV); } }
+              orig.startedAt = startV;
+            }
             if (fmtChanged) orig.progress = 0;
             else if (!isKindle(orig) && pages && orig.progress > pages) orig.progress = pages;
             save(); closeLayer(); render(); toast(fmtChanged ? "Formato alterado: progresso reiniciado" : "Livro atualizado");
@@ -1566,10 +1658,11 @@ function openAdd(existing) {
           }
           const nb = { id: b.id, isbn: b.isbn, title: b.title, authors: b.authors, pages, format: b.format, cover: b.cover, coverUrl: b.coverUrl || "", status: "nao_lido", progress: 0, finishes: [], addedAt: Date.now(), updatedAt: Date.now() };
           S.books.push(nb);
-          if (b.status === "lendo") { nb.status = "lendo"; nb.startedAt = today(); }
+          if (b.status === "lendo") { nb.status = "lendo"; nb.startedAt = startV || null; }
           if (b.status === "lido") {
             const fin = $("#f-fin", sh).value || today();
             nb.status = "lido"; nb.progress = maxProg(nb); nb.finishes = [fin];
+            nb.startedAt = startV || null; nb.reads = [{ start: startV || null, end: fin }];
           }
           save(); closeLayer(); render();
           toast(b.status === "lido" ? "Livro lido adicionado" : "Livro adicionado à estante");
@@ -2166,10 +2259,9 @@ function finishStats(b, finDate) {
   const fins = (b.finishes || []).slice().sort();
   const idx = fins.indexOf(finDate);
   const prevFin = idx > 0 ? fins[idx - 1] : "";
-  const logs = S.log.filter(l => l.bookId === b.id && l.date <= finDate && (!prevFin || l.date > prevFin));
-  let start = logs.length ? logs.map(l => l.date).sort()[0] : "";
-  if (b.startedAt && b.startedAt <= finDate && (!prevFin || b.startedAt > prevFin) && (!start || b.startedAt < start)) start = b.startedAt;
-  const days = start ? Math.round((parseISO(finDate) - parseISO(start)) / 864e5) + 1 : 0;
+  const rd = readsOf(b).find(r => r.end === finDate);
+  const start = rd && rd.start ? rd.start : "";
+  const days = start ? daysBetween(start, finDate) : 0;
   const secs = (S.sessions || []).filter(x => x.bookId === b.id && x.date <= finDate && (!prevFin || x.date > prevFin)).reduce((t, x) => t + x.seconds, 0);
   const y = finDate.slice(0, 4);
   const yearFins = finishesIn(y);
@@ -2630,8 +2722,10 @@ function seedDemo() {
   const isKindleFmt = b => b.format === "kindle";
   const finish = (b, monthsAgo, day) => {
     const end = dateAt(monthsAgo, day);
-    readOver(b, end, Math.max(3, Math.round(b.pages / 30)), b.pages);
-    b.status = "lido"; b.progress = b.pages; b.finishes = [iso(end)];
+    const nDays = Math.max(3, Math.round(b.pages / 30));
+    readOver(b, end, nDays, b.pages);
+    const st = new Date(end); st.setDate(st.getDate() - (nDays - 1) * 2);
+    b.status = "lido"; b.progress = b.pages; b.finishes = [iso(end)]; b.startedAt = iso(st); b.reads = [{ start: iso(st), end: iso(end) }];
   };
   const curDay = Math.max(1, now.getDate() - 2);
   finish(mk("Vidas Secas", "Graciliano Ramos", 176), 10, 20);
