@@ -26,6 +26,9 @@
 </table>
 
 <br>
+## Como foi feito
+
+O Marcador nasceu da vontade de acompanhar minhas próprias leituras. Eu não sou programador: o app foi desenvolvido em conversa com o Claude, uma IA da Anthropic. Eu decidi o que ele deveria fazer, testei cada versão no meu celular e pedi os ajustes até ficar do jeito que eu queria.
 
 ## O que ele faz
 
@@ -111,5 +114,5 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <br>
 
 <p align="center">
-  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Freitas</a> · 2026</sub>
+  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Freitas com ajuda de IA</a> · 2026</sub>
 </p>
