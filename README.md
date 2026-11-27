@@ -26,7 +26,8 @@
 </table>
 
 <br>
-## Como foi feito
+
+# Como foi feito
 
 O Marcador nasceu da vontade de acompanhar minhas próprias leituras. Eu não sou programador: o app foi desenvolvido em conversa com o Claude, uma IA da Anthropic. Eu decidi o que ele deveria fazer, testei cada versão no meu celular e pedi os ajustes até ficar do jeito que eu queria.
 
