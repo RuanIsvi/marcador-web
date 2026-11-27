@@ -390,6 +390,18 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .time-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
+.share-custom { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.share-custom textarea { resize: vertical; min-height: 84px; line-height: 1.4; font-family: var(--display); font-style: italic; font-size: 17px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; }
+.toggle span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.toggle b { font-weight: 600; font-size: 15.5px; }
+.toggle small { color: var(--ink-soft); font-size: 13px; }
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.toggle i { flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--paper-deep); border: 1px solid var(--line); position: relative; transition: background .2s; }
+.toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgba(var(--shadow), .3); transition: transform .2s; }
+.toggle input:checked + i { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked + i::after { transform: translateX(18px); background: var(--accent-ink); }
+.toggle input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 .share-opts { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
 .sum-preview { width: 100%; border-radius: 10px; box-shadow: 0 8px 26px rgba(var(--shadow), .2); background: var(--card); display: block; }
 .sum-wrap { display: flex; justify-content: center; }
@@ -1603,7 +1615,7 @@ const IMG_DARK = { tone: "dark", paper: "#1B1713", ink: "#EFE6D1", soft: "#A99D8
   rule: "rgba(211,165,91,.22)", grainA: "rgba(255,225,170,.03)", grainB: "rgba(0,0,0,.22)", vignette: "rgba(0,0,0,.38)", bookShadow: "rgba(0,0,0,.65)", glow: "rgba(211,165,91,.20)" };
 let IMG = IMG_LIGHT;
 const currentTone = () => document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-async function drawSummary(kind, key, format, tone) {
+async function drawSummary(kind, key, format, tone, opts = {}) {
   await fontsReady();
   IMG = tone === "dark" ? IMG_DARK : IMG_LIGHT;
   const W = 1080, H = format === "stories" ? 1920 : 1350;
@@ -1663,16 +1675,34 @@ async function drawSummary(kind, key, format, tone) {
 
   // tempo total de leitura (sessões do modo foco)
   const secs = sessionsIn(key).reduce((t, x) => t + x.seconds, 0);
-  if (secs >= 60) {
+  if (opts.hours !== false && secs >= 60) {
     x.textAlign = "center"; x.fillStyle = INK;
     x.font = `italic 400 ${st ? 40 : 34}px Fraunces, Georgia, serif`;
     x.fillText(`Você leu um total de ${fmtDurLong(secs)}`, W / 2, top + (st ? 10 : 14));
     top += st ? 80 : 66;
   }
 
-  // área dos livros concluídos
+  // área dos livros concluídos (descontando o espaço da frase e dos livros em andamento)
   const footerH = st ? 70 : 54;
-  const finH = bottomLimit - footerH - top - (st ? 40 : 28);
+  let prog = opts.progress ? d.progressed : [];
+  let progH = prog.length ? (isYear ? (st ? 250 : 200) : (st ? 300 : 230)) : 0;
+  let qLevel = 0, q = quoteLayout(x, opts.quote, opts.quoteBy, st, W, 0);
+  const qh = () => q ? q.h : 0;
+  // espaço mínimo para os concluídos (eles têm prioridade)
+  const nMonths = new Set(d.finished.map(f => f.date.slice(5, 7))).size;
+  const gapM = nMonths > 8 ? (st ? 18 : 12) : (st ? 30 : 20);
+  const need = !d.finished.length ? 130 : isYear ? nMonths * (st ? 38 : 30) + (nMonths - 1) * gapM + 44 : (st ? 330 : 250);
+  const base = bottomLimit - footerH - top - (st ? 40 : 28);
+  const dropped = [];
+  if (base - progH - qh() < need && progH) { prog = []; progH = 0; dropped.push("progress"); }
+  while (q && base - progH - qh() < need) {
+    if (qLevel >= 3) { q = null; dropped.push("quote"); break; }
+    q = quoteLayout(x, opts.quote, opts.quoteBy, st, W, ++qLevel);
+  }
+  if (q && qLevel) dropped.push("quote-small");
+  c.dropped = dropped;
+  const quoteH = qh();
+  const finH = base - progH - quoteH;
   sectionLabel(x, d.finished.length ? (isYear ? "CONCLUÍDOS, MÊS A MÊS" : "CONCLUÍDOS") : "NENHUM LIVRO CONCLUÍDO", M, top, W, GOLD);
   top += 34;
   const imgs = await Promise.all(d.finished.map(f => loadImg(coverSrc(f.book), true).catch(() => loadImg(placeholderCover(f.book)))));
@@ -1685,12 +1715,77 @@ async function drawSummary(kind, key, format, tone) {
   } else {
     drawGrid(x, items, M, top, W - 2 * M, finH - 34, format);
   }
+  if (prog.length) await drawProgressRow(x, prog, bottomLimit - footerH - quoteH - progH, progH, W, M, st);
+  if (quoteH) drawQuote(x, q, bottomLimit - footerH - quoteH, W, st);
 
   // rodapé
   x.textAlign = "center"; x.fillStyle = SOFT; x.font = `600 22px "Source Sans 3", Arial, sans-serif`;
   spaced(x, "MARCADOR", W / 2, bottomLimit, 6);
   drawRibbon(x, W / 2 - 104, bottomLimit - 22, ACC, GOLD);
   return c;
+}
+function quoteLayout(x, text, by, st, W, level = 0) {
+  text = String(text || "").trim();
+  if (!text) return null;
+  // level > 0: versão mais compacta (fonte menor, mais linhas), usada quando falta espaço
+  let fs = (st ? 40 : 34) - level * 5;
+  const floor = Math.max(20, 26 - level * 2);
+  const maxW = W - 280 + level * 60;
+  let lines;
+  for (;;) {
+    x.font = `italic 400 ${fs}px Fraunces, Georgia, serif`;
+    lines = wrapLines(x, `“${text}”`, maxW, 7);
+    if (lines.length <= (st ? 4 : 3) + level || fs <= floor) break;
+    fs -= 2;
+  }
+  const lh = fs * 1.3;
+  const byH = String(by || "").trim() ? (st ? 50 : 42) : 0;
+  return { lines, fs, lh, by: String(by || "").trim(), h: 36 + lines.length * lh + byH + (st ? 36 : 22) };
+}
+function drawQuote(x, q, y, W, st) {
+  if (!q) return;
+  // ornamento
+  x.strokeStyle = IMG.gold; x.globalAlpha = .7; x.lineWidth = 1.5;
+  x.beginPath(); x.moveTo(W / 2 - 70, y + 10); x.lineTo(W / 2 - 14, y + 10); x.moveTo(W / 2 + 14, y + 10); x.lineTo(W / 2 + 70, y + 10); x.stroke();
+  x.beginPath(); x.moveTo(W / 2, y + 3); x.lineTo(W / 2 + 7, y + 10); x.lineTo(W / 2, y + 17); x.lineTo(W / 2 - 7, y + 10); x.closePath(); x.stroke();
+  x.globalAlpha = 1;
+  x.textAlign = "center"; x.fillStyle = IMG.ink;
+  x.font = `italic 400 ${q.fs}px Fraunces, Georgia, serif`;
+  let ty = y + 36 + q.fs;
+  q.lines.forEach((l, i) => x.fillText(l, W / 2, ty + i * q.lh));
+  if (q.by) {
+    x.fillStyle = IMG.soft; x.font = `600 ${st ? 24 : 22}px "Source Sans 3", Arial, sans-serif`;
+    spaced(x, ("— " + q.by).toUpperCase().slice(0, 60), W / 2, ty + (q.lines.length - 1) * q.lh + (st ? 52 : 44), 2);
+  }
+}
+async function drawProgressRow(x, prog, y, h, W, M, st) {
+  sectionLabel(x, "TAMBÉM AVANCEI EM", M, y, W, IMG.gold);
+  const ty = y + 30;
+  const maxShow = 5;
+  const shown = prog.length > maxShow ? prog.slice(0, maxShow - 1) : prog;
+  const extra = prog.length - shown.length;
+  const slots = shown.length + (extra ? 1 : 0);
+  const labelH = st ? 66 : 58;
+  const ch = h - 30 - labelH;
+  const gap = 56;
+  const cw = Math.min(ch / 1.5, (W - 2 * M - (slots - 1) * gap) / slots);
+  const realCh = cw * 1.5;
+  const totalW = slots * cw + (slots - 1) * gap;
+  let sx = (W - totalW) / 2;
+  const imgs = await Promise.all(shown.map(p => loadImg(coverSrc(p.book), true).catch(() => loadImg(placeholderCover(p.book)))));
+  const lfs = st ? 21 : 19;
+  shown.forEach((p, i) => {
+    drawBook(x, imgs[i], sx, ty, cw, realCh);
+    x.textAlign = "center"; x.fillStyle = IMG.ink; x.font = `600 ${lfs}px "Source Sans 3", Arial, sans-serif`;
+    x.fillText(ellipsize(x, p.book.title, cw + gap - 10), sx + cw / 2, ty + realCh + lfs + 10);
+    x.fillStyle = IMG.acc;
+    x.fillText(ellipsize(x, p.pages ? `+${fmtN(p.pages)} p.` : `+${fmtN(p.pct)}%`, cw + gap - 10), sx + cw / 2, ty + realCh + lfs * 2 + 14);
+    sx += cw + gap;
+  });
+  if (extra) {
+    x.strokeStyle = IMG.line; x.lineWidth = 2; roundRect(x, sx, ty, cw, realCh, 6); x.stroke();
+    x.fillStyle = IMG.soft; x.font = `600 ${Math.round(cw * .3)}px Fraunces, Georgia, serif`; x.textAlign = "center"; x.fillText(`+${extra}`, sx + cw / 2, ty + realCh / 2 + cw * .1);
+  }
 }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function spaced(x, text, cx, y, sp) {
@@ -1821,10 +1916,14 @@ function drawByMonth(x, items, X, Y, w, h, format) {
     const cy = y + rowH / 2;
     // rótulo do mês
     x.textAlign = "left"; x.fillStyle = IMG.ink;
-    x.font = `600 ${st ? 34 : 30}px Fraunces, Georgia, serif`;
-    x.fillText(cap(MESES[g.m]).slice(0, 3), X, cy + (st ? 2 : 0));
-    x.fillStyle = IMG.soft; x.font = `400 ${st ? 20 : 18}px "Source Sans 3", Arial, sans-serif`;
-    x.fillText(g.items.length === 1 ? "1 livro" : `${g.items.length} livros`, X, cy + (st ? 30 : 26));
+    const roomy = rowH >= (st ? 66 : 56);
+    const mfs = Math.round(Math.min(st ? 34 : 30, rowH * .62));
+    x.font = `600 ${mfs}px Fraunces, Georgia, serif`;
+    x.fillText(cap(MESES[g.m]).slice(0, 3), X, roomy ? cy + (st ? 2 : 0) : cy + mfs * .36);
+    if (roomy) {
+      x.fillStyle = IMG.soft; x.font = `400 ${st ? 20 : 18}px "Source Sans 3", Arial, sans-serif`;
+      x.fillText(g.items.length === 1 ? "1 livro" : `${g.items.length} livros`, X, cy + (st ? 30 : 26));
+    }
     // capas
     const shown = g.items.length > perRow ? g.items.slice(0, perRow - 1) : g.items;
     const extra = g.items.length - shown.length;
@@ -1866,8 +1965,10 @@ async function fontsReady() {
   fontsOK = true;
 }
 
-function openShareSheet({ head, drawFn, fileBase, shareTitle, alt }) {
+function openShareSheet({ head, drawFn, fileBase, shareTitle, alt, canHours = true, canProgress = false, quoteHint = "" }) {
   let format = "stories", tone = currentTone();
+  const prefs = Object.assign({ hours: true, progress: false }, S.sharePrefs || {});
+  const opts = { hours: prefs.hours, progress: canProgress && prefs.progress, quote: "", quoteBy: "" };
   const html = `
     ${head}
     <div class="share-opts">
@@ -1875,22 +1976,57 @@ function openShareSheet({ head, drawFn, fileBase, shareTitle, alt }) {
       <div class="seg" role="group" aria-label="Cor do card"><button data-tone="light" aria-pressed="${tone === "light"}">Claro</button><button data-tone="dark" aria-pressed="${tone === "dark"}">Escuro</button></div>
     </div>
     <div class="sum-wrap stories" id="sum-wrap"><div class="empty"><span class="spinner"></span>Montando a imagem…</div></div>
+    <p class="note" id="sh-note" hidden></p>
+    <div class="share-custom">
+      <span class="eyebrow">Personalizar</span>
+      ${canHours ? `<label class="toggle"><span><b>Mostrar horas de leitura</b><small>Tempo registrado no modo foco</small></span><input type="checkbox" id="sh-hours" ${opts.hours ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
+      ${canProgress ? `<label class="toggle"><span><b>Mostrar livros em andamento</b><small>Os que tiveram progresso; abandonados ficam de fora</small></span><input type="checkbox" id="sh-prog" ${opts.progress ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
+      <label class="field"><span>Uma frase que te marcou <small class="muted">(opcional)</small></span>
+        <textarea class="input" id="sh-quote" rows="3" maxlength="220" placeholder="Escreva aqui um trecho que leu e que pode inspirar seus amigos"></textarea>
+        <small class="muted num" id="sh-count" style="text-align:right">0/220</small>
+      </label>
+      <label class="field"><span>De quem ou de qual livro <small class="muted">(opcional)</small></span>
+        <input class="input" id="sh-by" maxlength="60" placeholder="${esc(quoteHint || "ex.: Clarice Lispector")}">
+      </label>
+    </div>
     <p class="muted small" id="sum-hint" style="margin:0;text-align:center" hidden></p>
     <div class="btn-row"><button class="btn btn-soft" data-close>Fechar</button><button class="btn btn-primary" data-share>Compartilhar</button></div>`;
   openLayer(html, {
     onMount: async sh => {
-      let canvas;
-      const draw = async () => {
+      let canvas, seq = 0, typing;
+      const draw = async (quiet) => {
+        const my = ++seq;
         const wrap = $("#sum-wrap", sh);
         wrap.className = `sum-wrap ${format}`;
-        wrap.innerHTML = `<div class="empty"><span class="spinner"></span>Montando a imagem…</div>`;
-        canvas = await drawFn(format, tone);
-        const im = new Image();
-        im.className = "sum-preview"; im.alt = alt;
+        if (!quiet || !wrap.querySelector("img")) wrap.innerHTML = `<div class="empty"><span class="spinner"></span>Montando a imagem…</div>`;
+        const cv = await drawFn(format, tone, opts);
+        if (my !== seq) return; // um desenho mais novo já começou
+        canvas = cv;
+        let im = wrap.querySelector("img.sum-preview");
+        if (!im) { im = new Image(); im.className = "sum-preview"; im.alt = alt; wrap.innerHTML = ""; wrap.appendChild(im); }
         im.src = canvas.toDataURL("image/png");
-        wrap.innerHTML = ""; wrap.appendChild(im);
+        const dr = canvas.dropped || [], note = $("#sh-note", sh);
+        if (note) {
+          const msgs = [];
+          if (dr.includes("progress")) msgs.push("os livros em andamento não couberam neste formato");
+          if (dr.includes("quote")) msgs.push("a frase não coube neste formato");
+          else if (dr.includes("quote-small")) msgs.push("a frase foi diminuída para caber");
+          note.hidden = !msgs.length;
+          note.textContent = msgs.length ? cap(msgs.join(" e ")) + (format === "feed" ? ". No Stories há mais espaço." : ". Tente uma frase mais curta.") : "";
+        }
       };
       await draw();
+      const savePrefs = () => { S.sharePrefs = { hours: opts.hours, progress: canProgress ? opts.progress : prefs.progress }; save(); };
+      const hc = $("#sh-hours", sh); if (hc) hc.addEventListener("change", () => { opts.hours = hc.checked; savePrefs(); draw(true); });
+      const pc = $("#sh-prog", sh); if (pc) pc.addEventListener("change", () => { opts.progress = pc.checked; savePrefs(); draw(true); });
+      const qt = $("#sh-quote", sh), by = $("#sh-by", sh), cnt = $("#sh-count", sh);
+      const onType = () => {
+        opts.quote = qt.value.replace(/\s+/g, " ").trim().replace(/^["“”']+|["“”']+$/g, "");
+        opts.quoteBy = by.value.trim();
+        cnt.textContent = `${qt.value.length}/220`;
+        clearTimeout(typing); typing = setTimeout(() => draw(true), 450);
+      };
+      qt.addEventListener("input", onType); by.addEventListener("input", onType);
       sh.addEventListener("click", async e => {
         const f = e.target.closest("[data-fmt]");
         if (f && f.dataset.fmt !== format) {
@@ -1902,10 +2038,12 @@ function openShareSheet({ head, drawFn, fileBase, shareTitle, alt }) {
         if (tn && tn.dataset.tone !== tone) {
           tone = tn.dataset.tone;
           $$("[data-tone]", sh).forEach(b => b.setAttribute("aria-pressed", b === tn));
-          await draw();
+          await draw(true);
         }
         if (e.target.closest("[data-close]")) closeLayer();
-        if (e.target.closest("[data-share]") && canvas) {
+        if (e.target.closest("[data-share]")) {
+          clearTimeout(typing);
+          await draw(true); // garante que a frase digitada por último entrou na imagem
           const b64 = canvas.toDataURL("image/png").split(",")[1];
           const r = await shareFile(`${fileBase}-${format}-${tone === "dark" ? "escuro" : "claro"}.png`, b64, "image/png", shareTitle);
           if (r === "downloaded" || r === "fail") { const hnt = $("#sum-hint", sh); hnt.hidden = false; hnt.textContent = "Se o download não começar, toque e segure a imagem para salvar. No app instalado, este botão abre o menu de compartilhar do Android."; }
@@ -1919,7 +2057,8 @@ function openSummary(kind, key, { auto = false } = {}) {
   const y = Number(key.slice(0, 4)), m = isYear ? -1 : Number(key.slice(5, 7)) - 1;
   openShareSheet({
     head: `<div class="sheet-head"><div><span class="eyebrow">${auto ? (isYear ? "O ano chegou ao fim" : "Um mês se fechou") : "Resumo"}</span><h2>${isYear ? `Seu ano de leitura` : cap(MESES[m]) + " " + y}</h2></div></div>`,
-    drawFn: (format, tone) => drawSummary(kind, key, format, tone),
+    drawFn: (format, tone, o) => drawSummary(kind, key, format, tone, o),
+    canProgress: true,
     fileBase: `marcador-${key}`,
     shareTitle: isYear ? `Meu ano de leitura ${y}` : `Meu mês de leitura: ${MESES[m]} ${y}`,
     alt: `Resumo de ${isYear ? y : MESES[m] + " de " + y}`
@@ -1943,7 +2082,7 @@ function finishStats(b, finDate) {
   const nth = yearFins.findIndex(f => f.book.id === b.id && f.date === finDate) + 1;
   return { days, secs, nth, year: y, reread: idx > 0 };
 }
-async function drawFinished(b, finDate, format, tone) {
+async function drawFinished(b, finDate, format, tone, opts = {}) {
   await fontsReady();
   IMG = tone === "dark" ? IMG_DARK : IMG_LIGHT;
   const st = format === "stories";
@@ -1981,7 +2120,9 @@ async function drawFinished(b, finDate, format, tone) {
   top += st ? 56 : 40;
 
   // capa
-  const cw = st ? 560 : 370, ch = cw * 1.5;
+  const qPre = quoteLayout(x2, opts.quote, opts.quoteBy, st, W);
+  // com frase, a capa diminui para caber tudo
+  const cw = Math.max(st ? 380 : 230, (st ? 560 : 370) - (qPre ? qPre.h / 1.5 : 0)), ch = cw * 1.5;
   const img = await loadImg(coverSrc(b), true).catch(() => loadImg(placeholderCover(b)));
   // brilho dourado atrás da capa
   const glow = x.createRadialGradient(W / 2, top + ch / 2, cw * .2, W / 2, top + ch / 2, cw * 1.05);
@@ -2006,12 +2147,13 @@ async function drawFinished(b, finDate, format, tone) {
   x.fillStyle = SOFT; x.font = `italic 400 ${st ? 28 : 25}px Fraunces, Georgia, serif`;
   x.fillText(`concluído em ${fmtDate(finDate)}`, W / 2, top);
   top += st ? 70 : 48;
+  if (qPre) { drawQuote(x, qPre, top - (st ? 20 : 14), W, st); top += qPre.h - (st ? 6 : 6); }
 
   // números da leitura
   const stats = [];
   if (b.pages) stats.push([fmtN(b.pages), "páginas"]);
   if (info.days) stats.push([fmtN(info.days), info.days === 1 ? "dia de leitura" : "dias de leitura"]);
-  if (info.secs >= 60) { const h = Math.floor(info.secs / 3600), m = Math.round(info.secs % 3600 / 60); stats.push([h ? (m ? `${h}h${pad(m)}` : `${h}h`) : `${m} min`, "em modo foco"]); }
+  if (opts.hours !== false && info.secs >= 60) { const h = Math.floor(info.secs / 3600), m = Math.round(info.secs % 3600 / 60); stats.push([h ? (m ? `${h}h${pad(m)}` : `${h}h`) : `${m} min`, "em modo foco"]); }
   if (stats.length) {
     const M = 120, colW = (W - 2 * M) / stats.length, sh = st ? 136 : 116;
     x.strokeStyle = LINE; x.lineWidth = 2;
@@ -2046,7 +2188,8 @@ function openFinished(bookId, finDate, { auto = false } = {}) {
   const n = (S.name || "").trim();
   openShareSheet({
     head: `<div class="sheet-head"><div><span class="eyebrow">${info.reread ? "Releitura concluída" : "Livro concluído"}${info.nth ? ` · ${info.nth}º de ${info.year}` : ""}</span><h2>${auto ? `Parabéns${n ? ", " + esc(n) : ""}!` : esc(b.title)}</h2>${auto ? `<p class="muted" style="margin:4px 0 0">Você terminou <b>${esc(b.title)}</b>. Compartilhe essa conquista.</p>` : ""}</div></div>`,
-    drawFn: (format, tone) => drawFinished(b, finDate, format, tone),
+    drawFn: (format, tone, o) => drawFinished(b, finDate, format, tone, o),
+    quoteHint: `ex.: ${b.authors || b.title}`,
     fileBase: `marcador-${(b.title || "livro").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "livro"}`,
     shareTitle: `Terminei de ler ${b.title}`,
     alt: `Livro concluído: ${b.title}`
