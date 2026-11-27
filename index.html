@@ -1831,6 +1831,15 @@ function openSettings() {
   const g = S.goals[y] || {};
   const html = `
     <div class="sheet-head"><h2>Metas e ajustes</h2></div>
+    ${showAndroidOffer() ? `<div class="apk-card">
+      <svg class="apk-ico" viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg>
+      <div class="apk-txt">
+        <b>Usa Android? Instale o app</b>
+        <p>A versão para Android funciona como um app de verdade: o aviso do timer chega mesmo com o celular bloqueado, e você compartilha os cards direto para o Instagram e o WhatsApp.</p>
+        <p class="muted">Seus livros não passam sozinhos para o app. Antes de instalar, use <b>Exportar backup</b> ou o backup na nuvem aqui em Ajustes e restaure no app.</p>
+        <a class="btn btn-primary" href="${APK_PAGE}" target="_blank" rel="noopener">Baixar versão para Android</a>
+      </div>
+    </div>` : ""}
     <div class="field"><span>Aparência</span>
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
@@ -1849,15 +1858,6 @@ function openSettings() {
       <p class="muted small" style="margin:0">Plano B: um arquivo com todos os seus dados, para guardar onde quiser.</p>
       <div class="btn-row"><button class="btn btn-soft" data-export>Exportar backup</button><button class="btn btn-soft" data-import>Restaurar backup</button></div>
     </div>
-    ${showAndroidOffer() ? `<div class="apk-card">
-      <svg class="apk-ico" viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg>
-      <div class="apk-txt">
-        <b>Usa Android? Instale o app</b>
-        <p>A versão para Android funciona como um app de verdade: o aviso do timer chega mesmo com o celular bloqueado, e você compartilha os cards direto para o Instagram e o WhatsApp.</p>
-        <p class="muted">Seus livros não passam sozinhos para o app. Antes de instalar, use <b>Exportar backup</b> ou o backup na nuvem aqui em Ajustes e restaure no app.</p>
-        <a class="btn btn-primary" href="${APK_PAGE}" target="_blank" rel="noopener">Baixar versão para Android</a>
-      </div>
-    </div>` : ""}
     <div class="confirm-slot"></div>
     <button class="btn btn-danger" data-wipe>Apagar todos os dados</button>
     <button class="privacy-link" data-privacy><span><b>Privacidade e dados</b><small>O que fica no aparelho e o que sai dele</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
