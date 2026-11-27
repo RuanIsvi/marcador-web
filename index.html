@@ -47,6 +47,9 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 html, body { min-height: 100%; }
 body {
   margin: 0;
@@ -158,6 +161,9 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cover { aspect-ratio: 2 / 3; width: 100%; border-radius: 3px 6px 6px 3px; object-fit: cover; background: var(--paper-deep); box-shadow: 0 1px 1px rgba(60, 40, 10, .12), 0 6px 14px rgba(60, 40, 10, .16); display: block; }
 
 /* ---------- Hoje ---------- */
+.greet { gap: 2px; }
+.greet h1 { font-size: 28px; line-height: 1.15; }
+.greet p { margin: 0; color: var(--ink-soft); font-size: 16.5px; }
 .quote-card { position: relative; padding: 22px 22px 20px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); }
 .quote-card::before { content: ""; position: absolute; inset: 6px; border: 1px solid var(--gold-soft); border-radius: 2px; pointer-events: none; }
 .quote-card blockquote { margin: 8px 0 10px; font-family: var(--display); font-style: italic; font-size: 20px; line-height: 1.38; }
@@ -266,6 +272,35 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .opening blockquote { margin: 0; font-family: var(--display); font-style: italic; font-weight: 400; font-size: clamp(26px, 7.4vw, 34px); line-height: 1.28; text-wrap: pretty; }
 .opening cite { font-style: normal; color: var(--ink-soft); font-size: 16px; }
 .opening .btn { align-self: flex-start; }
+
+/* ---------- Modo foco ---------- */
+.focus { min-height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;
+  padding: calc(var(--sat) + 8px) max(20px, calc(var(--sar) + 20px)) calc(var(--sab) + 28px) max(20px, calc(var(--sal) + 20px)); }
+.focus-top { display: flex; align-items: center; justify-content: space-between; }
+.focus-book { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; }
+.focus-book b { font-family: var(--display); font-size: 19px; font-weight: 600; line-height: 1.2; display: block; }
+.focus-book span { font-size: 14px; color: var(--ink-soft); }
+.fx-presets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.fx-presets .chip { min-width: 58px; }
+.fx-custom { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 600; }
+.fx-custom button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 20px; font-weight: 600; }
+.fx-dial { position: relative; width: min(280px, 78vw); aspect-ratio: 1; margin: 0 auto; display: grid; place-items: center; }
+.fx-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.fx-dial .track { fill: none; stroke: var(--paper-deep); stroke-width: 6; }
+.fx-dial .arc { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.fx-dial.paused .arc { stroke: var(--gold); }
+.fx-center { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.fx-time { font-family: var(--display); font-weight: 600; font-size: clamp(48px, 15vw, 66px); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.fx-sub { font-size: 14px; color: var(--ink-soft); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.fx-actions { display: flex; gap: 12px; }
+.fx-actions .btn { flex: 1; min-height: 56px; font-size: 17px; }
+.fx-end { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.fx-end h3 { font-size: 22px; }
+.focus-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 15px; }
+.focus-banner b { font-variant-numeric: tabular-nums; }
+.focus-banner button { border: 0; border-radius: 10px; min-height: 38px; padding: 0 14px; background: var(--accent-ink); color: var(--accent); font-weight: 600; }
+.time-line { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14.5px; color: var(--ink-soft); padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.time-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
 .sum-preview { width: 100%; border-radius: 10px; box-shadow: 0 8px 26px rgba(60, 40, 10, .2); background: var(--card); display: block; }
@@ -406,7 +441,9 @@ function defaultState() {
     goals: {},
     seen: { quote: "", month: ymKey(prev.getFullYear(), prev.getMonth()), year: String(now.getFullYear() - 1) },
     demo: false,
-    demoDismissed: false
+    demoDismissed: false,
+    sessions: [],
+    focus: null
   };
 }
 let S = defaultState();
@@ -772,7 +809,7 @@ function setTab(t) {
 }
 function render() {
   const v = $("#view");
-  if (tab === "hoje") v.innerHTML = viewHoje();
+  if (tab === "hoje") { v.innerHTML = viewHoje(); if (S.focus) tickBanner(); }
   else if (tab === "estante") v.innerHTML = viewEstante();
   else v.innerHTML = viewDesempenho();
 }
@@ -784,6 +821,12 @@ function quoteOfDay(d = new Date()) {
 }
 function quoteAuthor(q) { return q.a ? `— ${q.r ? "atribuída a " : ""}${q.a}${q.o ? `, ${q.o}` : ""}` : ""; }
 
+function greeting(d = new Date()) {
+  const h = d.getHours();
+  const g = h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite";
+  const n = (S.name || "").trim();
+  return { hello: n ? `${g}, ${n}` : g, ask: "Pronto para mais leituras?" };
+}
 function demoBanner() {
   if (!S.demo) return "";
   return `<div class="demo-banner"><span>Você está vendo <b>livros de exemplo</b>.</span><button class="mini-btn primary" data-act="clear-demo">Começar do zero</button></div>`;
@@ -811,6 +854,11 @@ function viewHoje() {
 
   return `
   ${demoBanner()}
+  ${focusBanner()}
+  <section class="greet" aria-label="Saudação">
+    <h1>${esc(greeting(now).hello)}${S.name ? "," : "!"}</h1>
+    <p>${greeting(now).ask}${S.name ? "" : ` <button class="link" data-act="goals">Como você quer ser chamado?</button>`}</p>
+  </section>
   <section class="quote-card" aria-label="Frase do dia">
     <span class="eyebrow">Frase do dia · ${now.getDate()} de ${MESES[m]}</span>
     <blockquote>${esc(q.t)}</blockquote>
@@ -847,7 +895,7 @@ function readingItem(b) {
       <div class="r-meta num"><span>${progLabel(b)}</span><span>${b.status === "relendo" ? "Relendo · " : ""}${fmtN(pct(b))}%</span></div>
       <div class="r-actions">
         <button class="mini-btn primary" data-update="${b.id}">Atualizar ${isKindle(b) ? "%" : "página"}</button>
-        <button class="mini-btn" data-open="${b.id}">Detalhes</button>
+        <button class="mini-btn" data-focus="${b.id}">Modo foco</button>
       </div>
     </div>
   </div>`;
@@ -916,6 +964,7 @@ function perfMonth() {
     <div class="stat"><b class="num">${fmtN(d.pages)}</b><span>páginas lidas</span></div>
     <div class="stat"><b class="num">${fmtN(daysRead)}</b><span>dias com leitura</span></div>
   </div>
+  ${timeLine(key)}
   ${gm ? `<div class="goal"><div class="bar gold"><i style="width:${Math.min(100, d.finished.length / gm * 100)}%"></i></div><div class="pace">${d.finished.length >= gm ? "Meta do mês cumprida." : `${gm - d.finished.length === 1 ? "Falta" : "Faltam"} ${plural(gm - d.finished.length, "livro", "livros")} para a meta.`} <button class="link" data-act="month-goal">Mudar a meta deste mês</button></div></div>` : `<button class="link" style="align-self:flex-start" data-act="month-goal">Definir meta para ${MESES[m]}</button>`}
   <section>
     <div class="sec-head"><h2>Concluídos</h2></div>
@@ -958,6 +1007,7 @@ function perfYear() {
     <div class="stat"><b class="num">${fmtN(d.pages)}</b><span>páginas lidas</span></div>
     <div class="stat"><b class="num">${d.pages ? MESES_C[bestM] : "—"}</b><span>mês com mais páginas</span></div>
   </div>
+  ${timeLine(String(y))}
   ${gy ? `<div class="goal"><div class="bar gold"><i style="width:${Math.min(100, d.finished.length / gy * 100)}%"></i></div><div class="pace num">${fmtN(Math.min(100, d.finished.length / gy * 100))}% da meta anual</div></div>` : `<button class="link" style="align-self:flex-start" data-act="goals">Definir meta para ${y}</button>`}
   <section>
     <div class="sec-head"><h2>Livros por mês</h2>${goals.some(Boolean) ? `<span class="muted small">tracejado: meta</span>` : ""}</div>
@@ -1000,8 +1050,9 @@ function openBook(id) {
       <span>Progresso</span>
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px"><span class="big-prog num">${fmtN(pct(b))}%</span><span class="muted num">${progLabel(b)}</span></div>
       <div class="bar"><i style="width:${pct(b)}%"></i></div>
-      <button class="btn btn-primary" data-update="${b.id}" style="margin-top:6px">Atualizar ${isKindle(b) ? "porcentagem" : "página"}</button>
+      <div class="btn-row" style="margin-top:6px"><button class="btn btn-primary" data-update="${b.id}">Atualizar ${isKindle(b) ? "%" : "página"}</button><button class="btn btn-soft" data-focus="${b.id}">Modo foco</button></div>
     </div>
+    ${bookTimeBlock(b)}
     ${(b.finishes || []).length ? `<div class="field"><span>Concluído em</span><div class="log">${b.finishes.slice().reverse().map((f, i) => `<div><span>${fmtDate(f)}</span><button class="link" data-editfin="${b.finishes.length - 1 - i}">Alterar data</button></div>`).join("")}</div></div>` : ""}
     ${logs.length ? `<div class="field"><span>Últimas atualizações</span><div class="log">${logs.map(l => `<div class="num"><span>${fmtDateShort(l.date)}</span><span>${isKindle(b) ? `${l.pct > 0 ? "+" : ""}${fmtN(l.pct, 1)}%` : `${l.pages > 0 ? "+" : ""}${fmtN(l.pages)} p.`}</span></div>`).join("")}</div></div>` : ""}
     <div class="btn-row"><button class="btn btn-soft" data-edit="${b.id}">Editar dados</button><button class="btn btn-danger" data-del="${b.id}">Excluir</button></div>
@@ -1038,12 +1089,15 @@ function openBook(id) {
           return;
         }
         if (e.target.closest("[data-update]")) { openUpdate(b.id); return; }
+        if (e.target.closest("[data-focus]")) { closeLayer(); setTimeout(() => openFocus(b.id), 300); return; }
         if (e.target.closest("[data-edit]")) { closeLayer(); setTimeout(() => openAdd(b), 300); return; }
         if (e.target.closest("[data-del]")) {
           const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Excluir <b>${esc(b.title)}</b> e todo o histórico de leitura dele? Isso não pode ser desfeito.`, yes: "Excluir", danger: true });
           if (!ok) return;
           S.books = S.books.filter(x => x.id !== b.id);
           S.log = S.log.filter(l => l.bookId !== b.id);
+          S.sessions = (S.sessions || []).filter(x => x.bookId !== b.id);
+          if (S.focus && S.focus.bookId === b.id) { stopFocusSideEffects(); S.focus = null; }
           save(); closeLayer(); render(); toast("Livro excluído");
         }
       });
@@ -1256,6 +1310,8 @@ function openSettings() {
   const g = S.goals[y] || {};
   const html = `
     <div class="sheet-head"><h2>Metas e ajustes</h2></div>
+    <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
     <div class="field"><span>Meta de ${y}: livros no ano</span><input class="input num" id="g-year" type="number" inputmode="numeric" min="0" value="${g.year || ""}" placeholder="ex.: 24"></div>
     <div class="field"><span>Meta mensal padrão: livros por mês</span><input class="input num" id="g-month" type="number" inputmode="numeric" min="0" value="${g.month || ""}" placeholder="ex.: 2"></div>
     <p class="muted small" style="margin:-8px 0 0">Você pode ajustar um mês específico na aba Desempenho. A meta é contada em livros concluídos; as páginas aparecem como acompanhamento.</p>
@@ -1270,6 +1326,8 @@ function openSettings() {
     <p class="muted small" style="margin:0">Marcador · ${S.books.length} livros · ${QUOTES.length} frases</p>`;
   openLayer(html, {
     onMount: sh => {
+      const nameIn = sh.querySelector("#g-name");
+      nameIn.addEventListener("change", () => { S.name = nameIn.value.trim(); save(); render(); toast(S.name ? `Prazer, ${S.name}!` : "Nome removido"); });
       sh.addEventListener("click", async e => {
         if (e.target.closest("[data-savegoals]")) {
           setGoal(y, { year: Math.max(0, Math.round(Number($("#g-year", sh).value) || 0)), month: Math.max(0, Math.round(Number($("#g-month", sh).value) || 0)) });
@@ -1413,6 +1471,15 @@ async function drawSummary(kind, key, format) {
   top += statH;
   x.beginPath(); x.moveTo(M, top); x.lineTo(W - M, top); x.stroke();
   top += st ? 70 : 46;
+
+  // tempo total de leitura (sessões do modo foco)
+  const secs = sessionsIn(key).reduce((t, x) => t + x.seconds, 0);
+  if (secs >= 60) {
+    x.textAlign = "center"; x.fillStyle = INK;
+    x.font = `italic 400 ${st ? 40 : 34}px Fraunces, Georgia, serif`;
+    x.fillText(`Você leu um total de ${fmtDurLong(secs)}`, W / 2, top + (st ? 10 : 14));
+    top += st ? 80 : 66;
+  }
 
   // área dos livros concluídos
   const footerH = st ? 70 : 54;
@@ -1684,7 +1751,8 @@ function runQueue(queue) {
     openLayer(`
       <div class="opening">
         <svg class="orn" viewBox="0 0 64 18" aria-hidden="true"><path d="M2 9h22M40 9h22" stroke="currentColor" stroke-width="1.5"/><path d="M32 2l7 7-7 7-7-7z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-        <span class="eyebrow">${cap(now.toLocaleDateString("pt-BR", { weekday: "long" }))}, ${now.getDate()} de ${MESES[now.getMonth()]}</span>
+        <div class="greet"><h1>${esc(greeting(now).hello)}${S.name ? "," : "!"}</h1><p>${greeting(now).ask}</p></div>
+        <span class="eyebrow">${cap(now.toLocaleDateString("pt-BR", { weekday: "long" }))}, ${now.getDate()} de ${MESES[now.getMonth()]} · frase do dia</span>
         <blockquote>${esc(q.t)}</blockquote>
         ${q.a ? `<cite>${esc(quoteAuthor(q))}</cite>` : ""}
         <button class="btn btn-primary" data-go>Abrir minha estante</button>
@@ -1701,6 +1769,271 @@ function runQueue(queue) {
   openSummary(next.kind, next.key, { auto: true });
   const top = stack[stack.length - 1];
   if (top) { const prevClose = top.onClose; top.onClose = () => { if (prevClose) prevClose(); setTimeout(() => runQueue(queue), 320); }; }
+}
+
+/* =====================================================================
+   Modo foco: cronômetro e timer ligados a um livro
+   ===================================================================== */
+const NOTIF_ID = 4242;
+const fmtClock = ms => {
+  const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+};
+function fmtDurLong(sec) {
+  const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60);
+  const hs = h ? `${fmtN(h)} ${h === 1 ? "hora" : "horas"}` : "";
+  const ms = m ? `${m} ${m === 1 ? "minuto" : "minutos"}` : "";
+  return hs && ms ? `${hs} e ${ms}` : (hs || ms || "1 minuto");
+}
+function fmtDur(sec) {
+  sec = Math.round(sec || 0);
+  if (sec < 60) return "menos de 1 min";
+  const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60);
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+const focusElapsed = f => {
+  const ms = (f.elapsedMs || 0) + (f.runningSince ? Date.now() - f.runningSince : 0);
+  return f.mode === "timer" ? Math.min(ms, f.duration * 1000) : ms;
+};
+const focusDone = f => f.mode === "timer" && focusElapsed(f) >= f.duration * 1000;
+
+function sessionsIn(prefix) { return (S.sessions || []).filter(x => x.date.startsWith(prefix) && countsBook(x.bookId)); }
+function paceOf(list) {
+  const withPages = list.filter(x => x.pages > 0 && x.seconds >= 60);
+  const sec = withPages.reduce((a, x) => a + x.seconds, 0);
+  return sec >= 600 ? withPages.reduce((a, x) => a + x.pages, 0) / (sec / 3600) : 0;
+}
+function timeLine(prefix) {
+  const list = sessionsIn(prefix);
+  if (!list.length) return "";
+  const sec = list.reduce((a, x) => a + x.seconds, 0);
+  const pace = paceOf(list);
+  return `<div class="time-line"><span>Tempo de leitura: <b>${fmtDur(sec)}</b></span><span>${plural(list.length, "sessão", "sessões")} de foco</span>${pace ? `<span>Ritmo: <b>${fmtN(pace)} páginas/h</b></span>` : ""}</div>`;
+}
+function bookTimeBlock(b) {
+  const list = (S.sessions || []).filter(x => x.bookId === b.id);
+  if (!list.length) return "";
+  const sec = list.reduce((a, x) => a + x.seconds, 0);
+  let pace = paceOf(list), paceSrc = "neste livro";
+  if (!pace) { pace = paceOf((S.sessions || []).filter(x => countsBook(x.bookId))); paceSrc = "no seu ritmo médio"; }
+  let left = "";
+  if (pace && b.pages && b.status !== "lido") {
+    const remPages = isKindle(b) ? (100 - (b.progress || 0)) * b.pages / 100 : b.pages - (b.progress || 0);
+    if (remPages > 0) left = `<div><span>Para terminar, ${paceSrc}</span><span class="num">cerca de ${fmtDur(remPages / pace * 3600)}</span></div>`;
+  }
+  return `<div class="field"><span>Tempo de leitura</span><div class="log">
+    <div><span>Total</span><span class="num">${fmtDur(sec)} em ${plural(list.length, "sessão", "sessões")}</span></div>
+    ${paceOf(list) ? `<div><span>Ritmo neste livro</span><span class="num">${fmtN(paceOf(list))} páginas/h</span></div>` : ""}
+    ${left}
+  </div></div>`;
+}
+function focusBanner() {
+  const f = S.focus;
+  if (!f) return "";
+  const b = bookById(f.bookId);
+  if (!b) return "";
+  const done = focusDone(f);
+  const label = done ? "Timer concluído" : f.runningSince ? "Lendo agora" : "Sessão pausada";
+  const t = f.mode === "timer" ? fmtClock(f.duration * 1000 - focusElapsed(f)) : fmtClock(focusElapsed(f));
+  return `<div class="focus-banner"><span>${label} · <b data-banner-clock>${done ? esc(b.title) : t}</b></span><button data-focus-resume>${done ? "Registrar" : "Voltar"}</button></div>`;
+}
+let bannerTimer = null;
+function tickBanner() {
+  clearInterval(bannerTimer);
+  bannerTimer = setInterval(() => {
+    const el = document.querySelector("[data-banner-clock]");
+    const f = S.focus;
+    if (!el || !f) { if (!f) clearInterval(bannerTimer); return; }
+    if (focusDone(f)) { render(); clearInterval(bannerTimer); return; }
+    el.textContent = f.mode === "timer" ? fmtClock(f.duration * 1000 - focusElapsed(f)) : fmtClock(focusElapsed(f));
+  }, 1000);
+}
+
+/* tela acesa, aviso sonoro e notificação */
+let wakeLock = null;
+async function keepAwake(on) {
+  const KA = Plug("KeepAwake");
+  try {
+    if (KA) { on ? await KA.keepAwake() : await KA.allowSleep(); return; }
+    if (on && "wakeLock" in navigator && document.visibilityState === "visible") wakeLock = await navigator.wakeLock.request("screen");
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { /* sem suporte: segue sem manter a tela acesa */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.focus && S.focus.runningSince && $(".focus")) keepAwake(true); });
+let audioCtx = null;
+function primeAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {} }
+function chime() {
+  try {
+    primeAudio();
+    const t0 = audioCtx.currentTime;
+    [659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0 + i * .22); g.gain.linearRampToValueAtTime(.22, t0 + i * .22 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + i * .22 + 1.1);
+      o.connect(g).connect(audioCtx.destination); o.start(t0 + i * .22); o.stop(t0 + i * .22 + 1.2);
+    });
+  } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+}
+async function scheduleNotif(f) {
+  const LN = Plug("LocalNotifications");
+  if (!LN || f.mode !== "timer") return;
+  try {
+    let p = await LN.checkPermissions();
+    if (p.display !== "granted") p = await LN.requestPermissions();
+    if (p.display !== "granted") return;
+    const b = bookById(f.bookId);
+    const at = new Date(Date.now() + (f.duration * 1000 - focusElapsed(f)));
+    await LN.schedule({ notifications: [{ id: NOTIF_ID, title: "Tempo de leitura concluído", body: `${b ? b.title + ": " : ""}abra o Marcador e registre onde você parou.`, schedule: { at, allowWhileIdle: true }, smallIcon: "ic_stat_marcador", iconColor: "#2E5B4F" }] });
+  } catch (e) {}
+}
+async function cancelNotif() { const LN = Plug("LocalNotifications"); if (LN) { try { await LN.cancel({ notifications: [{ id: NOTIF_ID }] }); } catch (e) {} } }
+function stopFocusSideEffects() { cancelNotif(); keepAwake(false); }
+
+const PRESETS = [15, 25, 30, 45, 60];
+function openFocus(bookId) {
+  if (S.focus && S.focus.bookId !== bookId) {
+    const other = bookById(S.focus.bookId);
+    toast(`Há uma sessão aberta${other ? ` em ${other.title}` : ""}. Encerre-a antes de começar outra.`);
+    bookId = S.focus.bookId;
+  }
+  const b = bookById(bookId);
+  if (!b) { S.focus = null; save(); return; }
+  const f = S.focus || { bookId, mode: "crono", duration: 25 * 60, elapsedMs: 0, runningSince: null, startTs: null };
+  let tick = null, finishing = false;
+  const R = 46, CIRC = 2 * Math.PI * R;
+  const html = `
+  <div class="focus">
+    <div class="focus-top">
+      <button class="icon-btn" data-fx-close aria-label="Sair do modo foco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <span class="eyebrow">Modo foco</span>
+      <span style="width:44px"></span>
+    </div>
+    <div class="focus-book"><img class="cover" src="${coverSrc(b)}" alt=""><div><b>${esc(b.title)}</b><span class="num" id="fx-prog">${progLabel(b)}</span></div></div>
+    <div id="fx-setup">
+      <div class="seg" role="group" aria-label="Tipo de contagem"><button data-fx-mode="crono">Cronômetro</button><button data-fx-mode="timer">Timer</button></div>
+      <div id="fx-timer-opts" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+        <div class="fx-presets">${PRESETS.map(m => `<button class="chip" data-fx-min="${m}">${m} min</button>`).join("")}</div>
+        <div class="fx-custom"><button data-fx-adj="-5" aria-label="Menos 5 minutos">−</button><span class="num" id="fx-dur"></span><button data-fx-adj="5" aria-label="Mais 5 minutos">+</button></div>
+      </div>
+    </div>
+    <div class="fx-dial" id="fx-dial">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="${R}"/><circle class="arc" id="fx-arc" cx="50" cy="50" r="${R}" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/></svg>
+      <div class="fx-center"><div class="fx-time" id="fx-time">00:00</div><div class="fx-sub" id="fx-sub">Pronto para começar</div></div>
+    </div>
+    <div class="fx-actions" id="fx-actions"></div>
+    <div class="fx-end" id="fx-end" hidden></div>
+  </div>`;
+  const el = openLayer(html, {
+    full: true,
+    onClose: () => { clearInterval(tick); if (!S.focus) keepAwake(false); render(); if (S.focus) tickBanner(); },
+    onMount: root => {
+      const q = id => root.querySelector(id);
+      const started = () => !!(S.focus && S.focus.startTs);
+      function paint() {
+        const timer = f.mode === "timer";
+        root.querySelectorAll("[data-fx-mode]").forEach(x => x.setAttribute("aria-pressed", x.dataset.fxMode === f.mode));
+        root.querySelectorAll("[data-fx-min]").forEach(x => x.setAttribute("aria-pressed", Number(x.dataset.fxMin) * 60 === f.duration));
+        q("#fx-timer-opts").hidden = !timer;
+        q("#fx-dur").textContent = `${f.duration / 60} min`;
+        q("#fx-setup").hidden = started();
+        const el2 = focusElapsed(f);
+        const shown = timer ? f.duration * 1000 - el2 : el2;
+        q("#fx-time").textContent = fmtClock(shown);
+        const frac = timer ? el2 / (f.duration * 1000) : (el2 % 60000) / 60000;
+        q("#fx-arc").setAttribute("stroke-dashoffset", String(CIRC * (1 - frac)));
+        q("#fx-dial").classList.toggle("paused", started() && !f.runningSince);
+        q("#fx-sub").textContent = !started() ? (timer ? "Timer" : "Cronômetro") : focusDone(f) ? "Tempo concluído" : f.runningSince ? "Lendo" : "Pausado";
+        const acts = q("#fx-actions");
+        const want = !started() ? "start" : f.runningSince ? "run" : "pause";
+        if (acts.dataset.state !== want && !finishing) {
+          acts.dataset.state = want;
+          acts.innerHTML = want === "start" ? `<button class="btn btn-primary" data-fx-start>Iniciar</button>`
+            : want === "run" ? `<button class="btn btn-soft" data-fx-pause>Pausar</button><button class="btn btn-primary" data-fx-stop>Encerrar</button>`
+            : `<button class="btn btn-primary" data-fx-resume>Continuar</button><button class="btn btn-soft" data-fx-stop>Encerrar</button>`;
+        }
+        if (focusDone(f) && !finishing) finish(true);
+      }
+      function startTick() { clearInterval(tick); tick = setInterval(paint, 250); }
+      function pauseNow() {
+        if (f.runningSince) { f.elapsedMs = focusElapsed(f); f.runningSince = null; }
+        cancelNotif(); save();
+      }
+      function finish(timeUp) {
+        finishing = true;
+        pauseNow();
+        clearInterval(tick);
+        if (timeUp) chime();
+        keepAwake(false);
+        q("#fx-actions").innerHTML = ""; q("#fx-actions").dataset.state = "end";
+        const sec = Math.round(focusElapsed(f) / 1000);
+        const kin = isKindle(b), max = maxProg(b), cur = b.progress || 0;
+        const end = q("#fx-end");
+        end.hidden = false;
+        end.innerHTML = `
+          <span class="eyebrow">${timeUp ? "Tempo concluído" : "Sessão encerrada"}</span>
+          <h3>Você leu por ${fmtDur(sec)}</h3>
+          <div class="field"><span>${kin ? "Em que porcentagem você parou?" : "Em que página você parou?"}</span>
+            <div class="stepper"><button data-st="-1" aria-label="Menos um">−</button><input class="input" id="fx-page" type="number" inputmode="${kin ? "decimal" : "numeric"}" min="0" ${max ? `max="${max}"` : ""} value="${cur}"><button data-st="1" aria-label="Mais um">+</button></div>
+            <span class="muted small num" id="fx-page-info">antes: ${progLabel(b)}</span>
+          </div>
+          <div class="btn-row"><button class="btn btn-soft" data-fx-discard>Descartar</button><button class="btn btn-primary" data-fx-save>Salvar sessão</button></div>
+          <div class="confirm-slot"></div>`;
+        const inp = end.querySelector("#fx-page");
+        const info = end.querySelector("#fx-page-info");
+        const upd = () => { const d = (Number(inp.value) || 0) - cur; info.textContent = `antes: ${progLabel(b)}${d ? ` · ${d > 0 ? "+" : ""}${fmtN(d, 1)}${kin ? "%" : " páginas"}` : ""}`; };
+        inp.addEventListener("input", upd);
+        end.addEventListener("click", async e => {
+          const st = e.target.closest("[data-st]");
+          if (st) { let v = (Number(inp.value) || 0) + Number(st.dataset.st); v = Math.max(0, max ? Math.min(max, v) : v); inp.value = v; upd(); }
+          if (e.target.closest("[data-fx-discard]")) {
+            const ok = await inlineConfirm(end.querySelector(".confirm-slot"), { text: "Descartar esta sessão? O tempo não será registrado.", yes: "Descartar", danger: true });
+            if (!ok) return;
+            S.focus = null; stopFocusSideEffects(); save(); closeLayer(); toast("Sessão descartada");
+          }
+          if (e.target.closest("[data-fx-save]")) {
+            let v = Math.max(0, Number(inp.value) || 0); if (max) v = Math.min(max, v);
+            const dUnits = v - cur;
+            const pages = dUnits > 0 ? (kin ? (b.pages ? dUnits * b.pages / 100 : null) : dUnits) : null;
+            S.sessions = S.sessions || [];
+            S.sessions.push({ id: uid(), bookId: b.id, date: iso(new Date(f.startTs)), start: f.startTs, end: Date.now(), seconds: sec, pages: pages != null ? Math.round(pages * 10) / 10 : null });
+            S.focus = null; stopFocusSideEffects();
+            const reached = dUnits !== 0 ? setProgress(b, v) : false;
+            save();
+            if (reached) {
+              end.querySelectorAll(".btn-row").forEach(x => x.remove());
+              const ok = await inlineConfirm(end.querySelector(".confirm-slot"), { text: `Você chegou ao fim de <b>${esc(b.title)}</b>. Marcar como lido hoje?`, yes: "Marcar como lido", no: "Ainda não" });
+              if (ok) setStatus(b, "lido");
+            }
+            closeLayer();
+            toast(`Sessão salva: ${fmtDur(sec)}${pages ? ` e ${fmtN(pages)} páginas` : ""}`);
+          }
+        });
+        end.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      root.addEventListener("click", async e => {
+        const md = e.target.closest("[data-fx-mode]");
+        if (md && !started()) { f.mode = md.dataset.fxMode; paint(); return; }
+        const mn = e.target.closest("[data-fx-min]");
+        if (mn && !started()) { f.duration = Number(mn.dataset.fxMin) * 60; paint(); return; }
+        const adj = e.target.closest("[data-fx-adj]");
+        if (adj && !started()) { f.duration = Math.max(5 * 60, Math.min(240 * 60, f.duration + Number(adj.dataset.fxAdj) * 60)); paint(); return; }
+        if (e.target.closest("[data-fx-start]")) {
+          primeAudio();
+          f.startTs = Date.now(); f.runningSince = Date.now(); f.elapsedMs = 0;
+          S.focus = f; save(); keepAwake(true); scheduleNotif(f); paint(); startTick(); return;
+        }
+        if (e.target.closest("[data-fx-pause]")) { pauseNow(); paint(); return; }
+        if (e.target.closest("[data-fx-resume]")) { primeAudio(); f.runningSince = Date.now(); save(); keepAwake(true); scheduleNotif(f); paint(); return; }
+        if (e.target.closest("[data-fx-stop]")) { finish(false); return; }
+        if (e.target.closest("[data-fx-close]")) { closeLayer(); return; }
+      });
+      paint();
+      if (started()) { if (f.runningSince) keepAwake(true); startTick(); }
+    }
+  });
+  return el;
 }
 
 /* =====================================================================
@@ -1768,6 +2101,8 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-tab]"); if (t) return setTab(t.dataset.tab);
   const o = e.target.closest("[data-open]"); if (o) return openBook(o.dataset.open);
   const u = e.target.closest("[data-update]"); if (u) return openUpdate(u.dataset.update);
+  const fc = e.target.closest("[data-focus]"); if (fc) return openFocus(fc.dataset.focus);
+  if (e.target.closest("[data-focus-resume]")) return S.focus && openFocus(S.focus.bookId);
   const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; render(); return; }
   const p = e.target.closest("[data-perf]"); if (p) { perfMode = p.dataset.perf; render(); return; }
   const n = e.target.closest("[data-nav]"); if (n) { const d = new Date(perfY, perfM + Number(n.dataset.nav), 1); if (d > new Date()) return; perfY = d.getFullYear(); perfM = d.getMonth(); render(); return; }
@@ -1796,7 +2131,7 @@ $("#btn-settings").addEventListener("click", () => openSettings());
 (async function start() {
   await fontsReady();
   const saved = await storeGet();
-  if (saved && Array.isArray(saved.books)) S = Object.assign(defaultState(), saved, { seen: Object.assign(defaultState().seen, saved.seen || {}) });
+  if (saved && Array.isArray(saved.books)) S = Object.assign(defaultState(), saved, { seen: Object.assign(defaultState().seen, saved.seen || {}), sessions: saved.sessions || [] });
   if (!isNative && !window.MARCADOR_WEB && !S.books.length && !S.demoDismissed) seedDemo();
   save();
   setTab("hoje");
