@@ -332,6 +332,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .time-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
+.share-opts { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
 .sum-preview { width: 100%; border-radius: 10px; box-shadow: 0 8px 26px rgba(var(--shadow), .2); background: var(--card); display: block; }
 .sum-wrap { display: flex; justify-content: center; }
 .sum-wrap.stories .sum-preview { max-width: 300px; }
@@ -1111,7 +1112,7 @@ function openBook(id) {
       <div class="btn-row" style="margin-top:6px"><button class="btn btn-primary" data-update="${b.id}">Atualizar ${isKindle(b) ? "%" : "página"}</button><button class="btn btn-soft" data-focus="${b.id}">Modo foco</button></div>
     </div>
     ${bookTimeBlock(b)}
-    ${(b.finishes || []).length ? `<div class="field"><span>Concluído em</span><div class="log">${b.finishes.slice().reverse().map((f, i) => `<div><span>${fmtDate(f)}</span><button class="link" data-editfin="${b.finishes.length - 1 - i}">Alterar data</button></div>`).join("")}</div></div>` : ""}
+    ${(b.finishes || []).length ? `<div class="field"><span>Concluído em</span><div class="log">${b.finishes.slice().reverse().map((f, i) => `<div><span>${fmtDate(f)}</span><span style="display:flex;gap:14px"><button class="link" data-sharefin="${b.finishes[b.finishes.length - 1 - i]}">Compartilhar</button><button class="link" data-editfin="${b.finishes.length - 1 - i}">Alterar data</button></span></div>`).join("")}</div>${b.status === "lido" ? `<button class="btn btn-soft" data-sharefin="${b.finishes.slice().sort().pop()}" style="margin-top:4px">Compartilhar conquista</button>` : ""}</div>` : ""}
     ${logs.length ? `<div class="field"><span>Últimas atualizações</span><div class="log">${logs.map(l => `<div class="num"><span>${fmtDateShort(l.date)}</span><span>${isKindle(b) ? `${l.pct > 0 ? "+" : ""}${fmtN(l.pct, 1)}%` : `${l.pages > 0 ? "+" : ""}${fmtN(l.pages)} p.`}</span></div>`).join("")}</div></div>` : ""}
     <div class="btn-row"><button class="btn btn-soft" data-edit="${b.id}">Editar dados</button><button class="btn btn-danger" data-del="${b.id}">Excluir</button></div>
     <div class="confirm-slot"></div>`;
@@ -1128,11 +1129,14 @@ function openBook(id) {
             if (!ok) return;
           }
           setStatus(b, k);
-          toast(k === "lido" ? "Livro concluído. Parabéns!" : `Status: ${STATUS[k]}`);
           closeLayer(); render();
+          if (k === "lido") { celebrate(b.id); return; }
+          toast(`Status: ${STATUS[k]}`);
           setTimeout(() => openBook(b.id), 300);
           return;
         }
+        const sf = e.target.closest("[data-sharefin]");
+        if (sf) { const d = sf.dataset.sharefin; closeLayer(); setTimeout(() => openFinished(b.id, d), 300); return; }
         const ed = e.target.closest("[data-editfin]");
         if (ed) {
           const i = Number(ed.dataset.editfin);
@@ -1213,8 +1217,9 @@ function openUpdate(id) {
           if (reached) {
             $$(".btn-row", sh).forEach(x => x.remove());
             const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Você chegou ao fim de <b>${esc(b.title)}</b>. Marcar como lido hoje?`, yes: "Marcar como lido", no: "Ainda não" });
-            if (ok) { setStatus(b, "lido"); toast("Livro concluído. Parabéns!"); render(); }
+            if (ok) { setStatus(b, "lido"); render(); }
             closeLayer();
+            if (ok) celebrate(b.id);
             return;
           }
           toast("Progresso salvo");
@@ -1482,12 +1487,20 @@ async function exportBackup() {
 /* =====================================================================
    Resumo mensal / anual em imagem
    ===================================================================== */
-async function drawSummary(kind, key, format) {
+/* paletas das imagens para compartilhar */
+const IMG_LIGHT = { tone: "light", paper: "#F7F0DC", ink: "#2A251E", soft: "#6E6453", acc: "#2E5B4F", gold: "#B3843A", line: "#DCCDA4",
+  rule: "rgba(179,132,58,.28)", grainA: "rgba(120,90,30,.045)", grainB: "rgba(255,255,255,.18)", vignette: "rgba(120,90,30,.10)", bookShadow: "rgba(70,45,10,.30)", glow: "rgba(211,165,91,.28)" };
+const IMG_DARK = { tone: "dark", paper: "#1B1713", ink: "#EFE6D1", soft: "#A99D87", acc: "#79AE9B", gold: "#D3A55B", line: "#4A3E30",
+  rule: "rgba(211,165,91,.22)", grainA: "rgba(255,225,170,.03)", grainB: "rgba(0,0,0,.22)", vignette: "rgba(0,0,0,.38)", bookShadow: "rgba(0,0,0,.65)", glow: "rgba(211,165,91,.20)" };
+let IMG = IMG_LIGHT;
+const currentTone = () => document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+async function drawSummary(kind, key, format, tone) {
   await fontsReady();
+  IMG = tone === "dark" ? IMG_DARK : IMG_LIGHT;
   const W = 1080, H = format === "stories" ? 1920 : 1350;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d");
-  const INK = "#2A251E", SOFT = "#6E6453", ACC = "#2E5B4F", GOLD = "#B3843A", PAPER = "#F7F0DC", LINE = "#DCCDA4";
+  const { ink: INK, soft: SOFT, acc: ACC, gold: GOLD, paper: PAPER, line: LINE } = IMG;
   const isYear = kind === "year";
   const y = Number(key.slice(0, 4)), m = isYear ? -1 : Number(key.slice(5, 7)) - 1;
   const d = periodData(key);
@@ -1496,9 +1509,9 @@ async function drawSummary(kind, key, format) {
   // papel
   x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
   const rnd = mulberry(hashStr(key + format));
-  for (let i = 0; i < 5000; i++) { x.fillStyle = rnd() > .5 ? "rgba(120,90,30,.045)" : "rgba(255,255,255,.18)"; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2.2, 1); }
+  for (let i = 0; i < 5000; i++) { x.fillStyle = rnd() > .5 ? IMG.grainA : IMG.grainB; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2.2, 1); }
   const vg = x.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, H * .75);
-  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(120,90,30,.10)");
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, IMG.vignette);
   x.fillStyle = vg; x.fillRect(0, 0, W, H);
   // moldura de frontispício
   x.strokeStyle = GOLD; x.globalAlpha = .55; x.lineWidth = 2; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 1; x.strokeRect(44, 44, W - 88, H - 88); x.globalAlpha = 1;
@@ -1589,7 +1602,7 @@ function drawRibbon(x, cx, y, acc, gold) {
 function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
 function drawBook(x, img, X, Y, w, h) {
   x.save();
-  x.shadowColor = "rgba(70,45,10,.30)"; x.shadowBlur = w * .14; x.shadowOffsetY = w * .06;
+  x.shadowColor = IMG.bookShadow; x.shadowBlur = w * .14; x.shadowOffsetY = w * .06;
   x.fillStyle = "#ddd"; roundRect(x, X, Y, w, h, Math.max(3, w * .03)); x.fill();
   x.restore();
   x.save();
@@ -1646,7 +1659,7 @@ function drawGrid(x, items, X, Y, w, h, format) {
     row.forEach(it => {
       drawBook(x, it.img, x0, y0, best.cw, best.cw * 1.5);
       if (best.withText) {
-        x.fillStyle = "#2A251E"; x.textAlign = "center";
+        x.fillStyle = IMG.ink; x.textAlign = "center";
         x.font = `600 ${best.fs}px "Source Sans 3", Arial, sans-serif`;
         const ls = wrapLines(x, it.book.title, best.cw + gx * .7, best.lines);
         ls.forEach((l, i) => x.fillText(l, x0 + best.cw / 2, y0 + best.cw * 1.5 + 8 + best.fs + i * best.fs * 1.2));
@@ -1654,8 +1667,8 @@ function drawGrid(x, items, X, Y, w, h, format) {
       x0 += best.cw + gx;
     });
     if (extra && r === best.rows - 1) {
-      x.strokeStyle = "#DCCDA4"; x.lineWidth = 2; roundRect(x, x0, y0, best.cw, best.cw * 1.5, 6); x.stroke();
-      x.fillStyle = "#6E6453"; x.textAlign = "center"; x.font = `600 ${Math.round(best.cw * .3)}px Fraunces, Georgia, serif`; x.fillText(`+${extra}`, x0 + best.cw / 2, y0 + best.cw * .85);
+      x.strokeStyle = IMG.line; x.lineWidth = 2; roundRect(x, x0, y0, best.cw, best.cw * 1.5, 6); x.stroke();
+      x.fillStyle = IMG.soft; x.textAlign = "center"; x.font = `600 ${Math.round(best.cw * .3)}px Fraunces, Georgia, serif`; x.fillText(`+${extra}`, x0 + best.cw / 2, y0 + best.cw * .85);
     }
     y0 += best.cw * 1.5 + best.textH + best.gapY;
   }
@@ -1698,10 +1711,10 @@ function drawByMonth(x, items, X, Y, w, h, format) {
   groups.forEach((g, gi) => {
     const cy = y + rowH / 2;
     // rótulo do mês
-    x.textAlign = "left"; x.fillStyle = "#2A251E";
+    x.textAlign = "left"; x.fillStyle = IMG.ink;
     x.font = `600 ${st ? 34 : 30}px Fraunces, Georgia, serif`;
     x.fillText(cap(MESES[g.m]).slice(0, 3), X, cy + (st ? 2 : 0));
-    x.fillStyle = "#6E6453"; x.font = `400 ${st ? 20 : 18}px "Source Sans 3", Arial, sans-serif`;
+    x.fillStyle = IMG.soft; x.font = `400 ${st ? 20 : 18}px "Source Sans 3", Arial, sans-serif`;
     x.fillText(g.items.length === 1 ? "1 livro" : `${g.items.length} livros`, X, cy + (st ? 30 : 26));
     // capas
     const shown = g.items.length > perRow ? g.items.slice(0, perRow - 1) : g.items;
@@ -1710,7 +1723,7 @@ function drawByMonth(x, items, X, Y, w, h, format) {
     const by = cy - contentH / 2;
     shown.forEach(it => {
       drawBook(x, it.img, bx, by, cw, cw * 1.5);
-      x.fillStyle = "#2A251E"; x.font = `600 ${fs}px "Source Sans 3", Arial, sans-serif`;
+      x.fillStyle = IMG.ink; x.font = `600 ${fs}px "Source Sans 3", Arial, sans-serif`;
       if (mode === "side") {
         const maxLines = Math.max(1, Math.min(4, Math.floor(cw * 1.5 / (fs * 1.22))));
         const ls = wrapLines(x, it.book.title, textW, maxLines);
@@ -1724,11 +1737,11 @@ function drawByMonth(x, items, X, Y, w, h, format) {
       bx += itemW + gx;
     });
     if (extra) {
-      x.strokeStyle = "#DCCDA4"; x.lineWidth = 2; roundRect(x, bx, by, cw, cw * 1.5, 5); x.stroke();
-      x.fillStyle = "#6E6453"; x.textAlign = "center"; x.font = `600 ${Math.round(cw * .34)}px Fraunces, Georgia, serif`; x.fillText(`+${extra}`, bx + cw / 2, by + cw * .85);
+      x.strokeStyle = IMG.line; x.lineWidth = 2; roundRect(x, bx, by, cw, cw * 1.5, 5); x.stroke();
+      x.fillStyle = IMG.soft; x.textAlign = "center"; x.font = `600 ${Math.round(cw * .34)}px Fraunces, Georgia, serif`; x.fillText(`+${extra}`, bx + cw / 2, by + cw * .85);
     }
     // divisória
-    if (gi < n - 1) { x.strokeStyle = "rgba(179,132,58,.28)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X, y + rowH + gapY / 2); x.lineTo(X + w, y + rowH + gapY / 2); x.stroke(); }
+    if (gi < n - 1) { x.strokeStyle = IMG.rule; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X, y + rowH + gapY / 2); x.lineTo(X + w, y + rowH + gapY / 2); x.stroke(); }
     y += rowH + gapY;
   });
 }
@@ -1744,14 +1757,14 @@ async function fontsReady() {
   fontsOK = true;
 }
 
-function openSummary(kind, key, { auto = false } = {}) {
-  let format = "stories";
-  const isYear = kind === "year";
-  const y = Number(key.slice(0, 4)), m = isYear ? -1 : Number(key.slice(5, 7)) - 1;
-  const label = isYear ? `seu ${y}` : `${MESES[m]} de ${y}`;
+function openShareSheet({ head, drawFn, fileBase, shareTitle, alt }) {
+  let format = "stories", tone = currentTone();
   const html = `
-    <div class="sheet-head"><div><span class="eyebrow">${auto ? (isYear ? "O ano chegou ao fim" : "Um mês se fechou") : "Resumo"}</span><h2>${isYear ? `Seu ano de leitura` : cap(MESES[m]) + " " + y}</h2></div></div>
-    <div class="seg" role="group"><button data-fmt="stories" aria-pressed="true">Stories</button><button data-fmt="feed" aria-pressed="false">Feed</button></div>
+    ${head}
+    <div class="share-opts">
+      <div class="seg" role="group" aria-label="Formato"><button data-fmt="stories" aria-pressed="true">Stories</button><button data-fmt="feed" aria-pressed="false">Feed</button></div>
+      <div class="seg" role="group" aria-label="Cor do card"><button data-tone="light" aria-pressed="${tone === "light"}">Claro</button><button data-tone="dark" aria-pressed="${tone === "dark"}">Escuro</button></div>
+    </div>
     <div class="sum-wrap stories" id="sum-wrap"><div class="empty"><span class="spinner"></span>Montando a imagem…</div></div>
     <p class="muted small" id="sum-hint" style="margin:0;text-align:center" hidden></p>
     <div class="btn-row"><button class="btn btn-soft" data-close>Fechar</button><button class="btn btn-primary" data-share>Compartilhar</button></div>`;
@@ -1762,9 +1775,9 @@ function openSummary(kind, key, { auto = false } = {}) {
         const wrap = $("#sum-wrap", sh);
         wrap.className = `sum-wrap ${format}`;
         wrap.innerHTML = `<div class="empty"><span class="spinner"></span>Montando a imagem…</div>`;
-        canvas = await drawSummary(kind, key, format);
+        canvas = await drawFn(format, tone);
         const im = new Image();
-        im.className = "sum-preview"; im.alt = `Resumo de ${label}`;
+        im.className = "sum-preview"; im.alt = alt;
         im.src = canvas.toDataURL("image/png");
         wrap.innerHTML = ""; wrap.appendChild(im);
       };
@@ -1776,16 +1789,161 @@ function openSummary(kind, key, { auto = false } = {}) {
           $$("[data-fmt]", sh).forEach(b => b.setAttribute("aria-pressed", b === f));
           await draw();
         }
+        const tn = e.target.closest("[data-tone]");
+        if (tn && tn.dataset.tone !== tone) {
+          tone = tn.dataset.tone;
+          $$("[data-tone]", sh).forEach(b => b.setAttribute("aria-pressed", b === tn));
+          await draw();
+        }
         if (e.target.closest("[data-close]")) closeLayer();
         if (e.target.closest("[data-share]") && canvas) {
           const b64 = canvas.toDataURL("image/png").split(",")[1];
-          const r = await shareFile(`marcador-${key}-${format}.png`, b64, "image/png", isYear ? `Meu ano de leitura ${y}` : `Meu mês de leitura: ${MESES[m]} ${y}`);
+          const r = await shareFile(`${fileBase}-${format}-${tone === "dark" ? "escuro" : "claro"}.png`, b64, "image/png", shareTitle);
           if (r === "downloaded" || r === "fail") { const hnt = $("#sum-hint", sh); hnt.hidden = false; hnt.textContent = "Se o download não começar, toque e segure a imagem para salvar. No app instalado, este botão abre o menu de compartilhar do Android."; }
         }
       });
     }
   });
 }
+function openSummary(kind, key, { auto = false } = {}) {
+  const isYear = kind === "year";
+  const y = Number(key.slice(0, 4)), m = isYear ? -1 : Number(key.slice(5, 7)) - 1;
+  openShareSheet({
+    head: `<div class="sheet-head"><div><span class="eyebrow">${auto ? (isYear ? "O ano chegou ao fim" : "Um mês se fechou") : "Resumo"}</span><h2>${isYear ? `Seu ano de leitura` : cap(MESES[m]) + " " + y}</h2></div></div>`,
+    drawFn: (format, tone) => drawSummary(kind, key, format, tone),
+    fileBase: `marcador-${key}`,
+    shareTitle: isYear ? `Meu ano de leitura ${y}` : `Meu mês de leitura: ${MESES[m]} ${y}`,
+    alt: `Resumo de ${isYear ? y : MESES[m] + " de " + y}`
+  });
+}
+
+/* =====================================================================
+   Livro concluído: card de parabéns e imagem para compartilhar
+   ===================================================================== */
+function finishStats(b, finDate) {
+  const fins = (b.finishes || []).slice().sort();
+  const idx = fins.indexOf(finDate);
+  const prevFin = idx > 0 ? fins[idx - 1] : "";
+  const logs = S.log.filter(l => l.bookId === b.id && l.date <= finDate && (!prevFin || l.date > prevFin));
+  let start = logs.length ? logs.map(l => l.date).sort()[0] : "";
+  if (b.startedAt && b.startedAt <= finDate && (!prevFin || b.startedAt > prevFin) && (!start || b.startedAt < start)) start = b.startedAt;
+  const days = start ? Math.round((parseISO(finDate) - parseISO(start)) / 864e5) + 1 : 0;
+  const secs = (S.sessions || []).filter(x => x.bookId === b.id && x.date <= finDate && (!prevFin || x.date > prevFin)).reduce((t, x) => t + x.seconds, 0);
+  const y = finDate.slice(0, 4);
+  const yearFins = finishesIn(y);
+  const nth = yearFins.findIndex(f => f.book.id === b.id && f.date === finDate) + 1;
+  return { days, secs, nth, year: y, reread: idx > 0 };
+}
+async function drawFinished(b, finDate, format, tone) {
+  await fontsReady();
+  IMG = tone === "dark" ? IMG_DARK : IMG_LIGHT;
+  const st = format === "stories";
+  const W = 1080, H = st ? 1920 : 1350;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const { ink: INK, soft: SOFT, acc: ACC, gold: GOLD, paper: PAPER, line: LINE } = IMG;
+  const info = finishStats(b, finDate);
+
+  // papel e moldura (mesmo visual dos resumos)
+  x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
+  const rnd = mulberry(hashStr(b.id + finDate + format));
+  for (let i = 0; i < 5000; i++) { x.fillStyle = rnd() > .5 ? IMG.grainA : IMG.grainB; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2.2, 1); }
+  const vg = x.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, H * .75);
+  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, IMG.vignette);
+  x.fillStyle = vg; x.fillRect(0, 0, W, H);
+  x.strokeStyle = GOLD; x.globalAlpha = .55; x.lineWidth = 2; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 1; x.strokeRect(44, 44, W - 88, H - 88); x.globalAlpha = 1;
+
+  // o conteúdo é desenhado numa camada e depois centralizado na vertical
+  const bg = x;
+  const layer = document.createElement("canvas"); layer.width = W; layer.height = H;
+  const x2 = layer.getContext("2d");
+  const contentStart = st ? 200 : 110;
+  let top = contentStart;
+  {
+  const x = x2;
+  x.textAlign = "center"; x.textBaseline = "alphabetic";
+  x.fillStyle = ACC; x.font = `600 26px "Source Sans 3", Arial, sans-serif`;
+  spaced(x, info.reread ? "RELEITURA CONCLUÍDA" : "LIVRO CONCLUÍDO", W / 2, top, 5);
+  top += st ? 62 : 50;
+  if (info.nth) {
+    x.fillStyle = GOLD; x.font = `italic 400 ${st ? 38 : 32}px Fraunces, Georgia, serif`;
+    x.fillText(`${info.nth}º livro de ${info.year}`, W / 2, top);
+  }
+  top += st ? 56 : 40;
+
+  // capa
+  const cw = st ? 560 : 370, ch = cw * 1.5;
+  const img = await loadImg(coverSrc(b), true).catch(() => loadImg(placeholderCover(b)));
+  // brilho dourado atrás da capa
+  const glow = x.createRadialGradient(W / 2, top + ch / 2, cw * .2, W / 2, top + ch / 2, cw * 1.05);
+  glow.addColorStop(0, IMG.glow); glow.addColorStop(1, "rgba(211,165,91,0)");
+  x.fillStyle = glow; x.fillRect(0, top - 80, W, ch + 160);
+  drawBook(x, img, (W - cw) / 2, top, cw, ch);
+  top += ch + (st ? 96 : 72);
+
+  // título e autor
+  x.fillStyle = INK; x.textAlign = "center";
+  let fs = st ? 58 : 48;
+  x.font = `600 ${fs}px Fraunces, Georgia, serif`;
+  let lines = wrapLines(x, b.title, W - 220, 2);
+  if (lines.length > 1 && fs > 42) { fs -= 6; x.font = `600 ${fs}px Fraunces, Georgia, serif`; lines = wrapLines(x, b.title, W - 220, 2); }
+  lines.forEach((l, i) => x.fillText(l, W / 2, top + i * fs * 1.15));
+  top += (lines.length - 1) * fs * 1.15 + (st ? 54 : 44);
+  if (b.authors) {
+    x.fillStyle = SOFT; x.font = `400 ${st ? 30 : 27}px "Source Sans 3", Arial, sans-serif`;
+    x.fillText(ellipsize(x, b.authors, W - 220), W / 2, top);
+    top += st ? 46 : 38;
+  }
+  x.fillStyle = SOFT; x.font = `italic 400 ${st ? 28 : 25}px Fraunces, Georgia, serif`;
+  x.fillText(`concluído em ${fmtDate(finDate)}`, W / 2, top);
+  top += st ? 70 : 48;
+
+  // números da leitura
+  const stats = [];
+  if (b.pages) stats.push([fmtN(b.pages), "páginas"]);
+  if (info.days) stats.push([fmtN(info.days), info.days === 1 ? "dia de leitura" : "dias de leitura"]);
+  if (info.secs >= 60) { const h = Math.floor(info.secs / 3600), m = Math.round(info.secs % 3600 / 60); stats.push([h ? (m ? `${h}h${pad(m)}` : `${h}h`) : `${m} min`, "em modo foco"]); }
+  if (stats.length) {
+    const M = 120, colW = (W - 2 * M) / stats.length, sh = st ? 136 : 116;
+    x.strokeStyle = LINE; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(M, top); x.lineTo(W - M, top); x.stroke();
+    stats.forEach((s2, i) => {
+      const cx = M + colW * (i + .5);
+      x.fillStyle = INK; x.font = `600 ${st ? 56 : 48}px Fraunces, Georgia, serif`; x.fillText(s2[0], cx, top + (st ? 74 : 62));
+      x.fillStyle = SOFT; x.font = `400 ${st ? 25 : 23}px "Source Sans 3", Arial, sans-serif`; x.fillText(s2[1], cx, top + (st ? 110 : 94));
+      if (i) { x.beginPath(); x.moveTo(M + colW * i, top + 20); x.lineTo(M + colW * i, top + sh - 20); x.stroke(); }
+    });
+    top += sh;
+    x.beginPath(); x.moveTo(M, top); x.lineTo(W - M, top); x.stroke();
+  }
+  }
+  const bottom = st ? H - 200 : H - 92;
+  const areaTop = st ? 150 : 84, areaBottom = bottom - (st ? 70 : 56);
+  const shift = Math.max(areaTop - contentStart, (areaTop + areaBottom) / 2 - (contentStart - 30 + top) / 2);
+  bg.drawImage(layer, 0, Math.round(shift));
+
+  // rodapé
+  x.textAlign = "center"; x.fillStyle = SOFT; x.font = `600 22px "Source Sans 3", Arial, sans-serif`;
+  spaced(x, "MARCADOR", W / 2, bottom, 6);
+  drawRibbon(x, W / 2 - 104, bottom - 22, ACC, GOLD);
+  return c;
+}
+function openFinished(bookId, finDate, { auto = false } = {}) {
+  const b = bookById(bookId);
+  if (!b) return;
+  finDate = finDate || (b.finishes || []).slice().sort().pop();
+  if (!finDate) return;
+  const info = finishStats(b, finDate);
+  const n = (S.name || "").trim();
+  openShareSheet({
+    head: `<div class="sheet-head"><div><span class="eyebrow">${info.reread ? "Releitura concluída" : "Livro concluído"}${info.nth ? ` · ${info.nth}º de ${info.year}` : ""}</span><h2>${auto ? `Parabéns${n ? ", " + esc(n) : ""}!` : esc(b.title)}</h2>${auto ? `<p class="muted" style="margin:4px 0 0">Você terminou <b>${esc(b.title)}</b>. Compartilhe essa conquista.</p>` : ""}</div></div>`,
+    drawFn: (format, tone) => drawFinished(b, finDate, format, tone),
+    fileBase: `marcador-${(b.title || "livro").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "livro"}`,
+    shareTitle: `Terminei de ler ${b.title}`,
+    alt: `Livro concluído: ${b.title}`
+  });
+}
+function celebrate(bookId) { setTimeout(() => openFinished(bookId, null, { auto: true }), 340); }
 
 /* =====================================================================
    Abertura do dia e resumos automáticos
@@ -2071,7 +2229,7 @@ function openFocus(bookId) {
             if (reached) {
               end.querySelectorAll(".btn-row").forEach(x => x.remove());
               const ok = await inlineConfirm(end.querySelector(".confirm-slot"), { text: `Você chegou ao fim de <b>${esc(b.title)}</b>. Marcar como lido hoje?`, yes: "Marcar como lido", no: "Ainda não" });
-              if (ok) setStatus(b, "lido");
+              if (ok) { setStatus(b, "lido"); closeLayer(); celebrate(b.id); toast(`Sessão salva: ${fmtDur(sec)}`); return; }
             }
             closeLayer();
             toast(`Sessão salva: ${fmtDur(sec)}${pages ? ` e ${fmtN(pages)} páginas` : ""}`);
