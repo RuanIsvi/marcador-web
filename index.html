@@ -427,6 +427,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .time-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
+.cl-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.cl-status { display: flex; align-items: center; gap: 12px; }
+.cl-status span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.cl-status b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-status small { color: var(--ink-soft); font-size: 13.5px; }
+.cl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.cl-dot.bad { background: var(--rose); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rose) 18%, transparent); }
+.cl-dot.busy { background: var(--gold); animation: cl-blink 1s ease-in-out infinite; }
+@keyframes cl-blink { 50% { opacity: .35; } }
 .share-custom { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
 .share-custom textarea { resize: vertical; min-height: 84px; line-height: 1.4; font-family: var(--display); font-style: italic; font-size: 17px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; }
@@ -604,6 +613,7 @@ function save() {
   saveTimer = setTimeout(async () => {
     const ok = await storePut(S);
     if (!ok) toast("Não consegui salvar. Faça um backup em Ajustes.");
+    if (typeof cloudOn === "function" && cloudOn() && !S.demo) { CLOUD.dirty = true; cloudSave(); cloudSchedule(); }
   }, 120);
 }
 
@@ -1157,6 +1167,7 @@ function viewHoje() {
   return `
   ${demoBanner()}
   ${focusBanner()}
+  ${cloudOn() && ["token", "permissao", "repo"].includes(CLOUD.error) ? `<div class="demo-banner" style="background:color-mix(in srgb, var(--rose) 14%, transparent)"><span><b>O backup na nuvem parou.</b> ${CLOUD.error === "token" ? "O token do GitHub expirou." : "O GitHub recusou o acesso."}</span><button class="mini-btn primary" data-act="goals">Resolver</button></div>` : ""}
   <section class="greet" aria-label="Saudação">
     <h1>${esc(greeting(now).hello)}${S.name ? "," : "!"}</h1>
     <p>${greeting(now).ask}${S.name ? "" : ` <button class="link" data-act="goals">Como você quer ser chamado?</button>`}</p>
@@ -1810,8 +1821,12 @@ function openSettings() {
     <p class="muted small" style="margin:-8px 0 0">Você pode ajustar um mês específico na aba Desempenho. A meta é contada em livros concluídos; as páginas aparecem como acompanhamento.</p>
     <button class="btn btn-primary" data-savegoals>Salvar metas</button>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
-    <div class="field"><span>Backup</span>
-      <p class="muted small" style="margin:0">Seus dados ficam só neste aparelho. Exporte um backup de vez em quando e guarde no Drive ou mande para você mesmo.</p>
+    <div class="field"><span>Backup na nuvem (GitHub)</span>
+      <div class="cl-card" id="cl-box">${cloudBoxHTML()}</div>
+      <div class="cl-slot"></div>
+    </div>
+    <div class="field"><span>Backup em arquivo</span>
+      <p class="muted small" style="margin:0">Plano B: um arquivo com todos os seus dados, para guardar onde quiser.</p>
       <div class="btn-row"><button class="btn btn-soft" data-export>Exportar backup</button><button class="btn btn-soft" data-import>Restaurar backup</button></div>
     </div>
     <div class="confirm-slot"></div>
@@ -1819,6 +1834,9 @@ function openSettings() {
     <p class="muted small" style="margin:0">Marcador · ${S.books.length} livros · ${QUOTES.length} frases</p>`;
   openLayer(html, {
     onMount: sh => {
+      sh.addEventListener("change", e => {
+        if (e.target.id === "cl-auto") { CLOUD.auto = e.target.checked; cloudSave(); if (CLOUD.auto && CLOUD.dirty) cloudSchedule(2000); }
+      });
       const nameIn = sh.querySelector("#g-name");
       nameIn.addEventListener("change", () => { S.name = nameIn.value.trim(); save(); render(); toast(S.name ? `Prazer, ${S.name}!` : "Nome removido"); });
       sh.addEventListener("click", async e => {
@@ -1831,6 +1849,39 @@ function openSettings() {
         if (e.target.closest("[data-savegoals]")) {
           setGoal(y, { year: Math.max(0, Math.round(Number($("#g-year", sh).value) || 0)), month: Math.max(0, Math.round(Number($("#g-month", sh).value) || 0)) });
           closeLayer(); render(); toast("Metas salvas");
+        }
+        if (e.target.closest("[data-cl-connect]")) { cloudConnect(sh); return; }
+        if (e.target.closest("[data-cl-now]")) {
+          const r = await cloudBackup(true);
+          toast(r.ok ? "Backup feito" : (CLOUD_MSG[r.why] || "Não consegui fazer o backup agora"));
+          return;
+        }
+        if (e.target.closest("[data-cl-retoken]")) {
+          const t = $("#cl-newtoken", sh).value.trim();
+          if (t.length < 20) { toast("Cole o token completo"); return; }
+          CLOUD.token = t; CLOUD.error = ""; cloudSave();
+          const r = await cloudBackup(true);
+          toast(r.ok ? "Token renovado. Backup feito!" : (CLOUD_MSG[r.why] || "Ainda não funcionou"));
+          render();
+          return;
+        }
+        if (e.target.closest("[data-cl-restore]")) {
+          const slot = $(".cl-slot", sh);
+          try {
+            const data = await cloudFetch();
+            const ok = await inlineConfirm(slot, { text: `O backup da nuvem tem ${plural(data.books.length, "livro", "livros")}. Substituir os dados deste aparelho por ele?`, yes: "Restaurar", danger: true });
+            if (!ok) return;
+            applyRestored(data); $("#cl-box", sh).innerHTML = cloudBoxHTML(); toast("Backup restaurado");
+          } catch (err) { slot.innerHTML = `<p class="note err">${err.code === "repo" ? "Ainda não há backup nesse repositório." : (CLOUD_MSG[err.code] || CLOUD_MSG.rede)}</p>`; }
+          return;
+        }
+        if (e.target.closest("[data-cl-versions]")) { closeLayer(); setTimeout(openVersions, 300); return; }
+        if (e.target.closest("[data-cl-off]")) {
+          const ok = await inlineConfirm($(".cl-slot", sh), { text: "Desconectar o backup na nuvem? Os backups que já estão no GitHub continuam lá; este aparelho só para de enviar novos.", yes: "Desconectar", danger: true });
+          if (!ok) return;
+          CLOUD = { repo: CLOUD.repo, token: "", auto: true, lastAt: 0, lastHash: "", lastSha: "", lastBooks: 0, dirty: false, error: "" };
+          cloudSave(); $("#cl-box", sh).innerHTML = cloudBoxHTML(); render(); toast("Backup na nuvem desconectado");
+          return;
         }
         if (e.target.closest("[data-export]")) exportBackup();
         if (e.target.closest("[data-import]")) {
@@ -1905,6 +1956,218 @@ async function shareFile(name, base64, mime, title) {
     return "fail";
   }
 }
+/* =====================================================================
+   Backup automático no GitHub (repositório privado do usuário)
+   O token fica guardado só neste aparelho, separado dos dados: nunca vai
+   dentro do backup nem da exportação em arquivo.
+   ===================================================================== */
+const CLOUD_FILE = "marcador-backup.json";
+let CLOUD_DELAY = 60000;            // espera 1 min depois da última mudança
+const CLOUD_MIN_GAP = 10 * 60000;   // no máximo um backup automático a cada 10 min
+let CLOUD = { repo: "", token: "", auto: true, lastAt: 0, lastHash: "", lastSha: "", lastBooks: 0, dirty: false, error: "" };
+async function kvGet(k) {
+  try {
+    const db = await idb();
+    return await new Promise((res, rej) => { const q = db.transaction(STORE).objectStore(STORE).get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); });
+  } catch (e) { try { const v = localStorage.getItem("marcador." + k); return v ? JSON.parse(v) : null; } catch (e2) { return null; } }
+}
+async function kvPut(k, v) {
+  try {
+    const db = await idb();
+    await new Promise((res, rej) => { const tx = db.transaction(STORE, "readwrite"); tx.objectStore(STORE).put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+  } catch (e) { try { localStorage.setItem("marcador." + k, JSON.stringify(v)); } catch (e2) {} }
+}
+const cloudOn = () => !!(CLOUD.repo && CLOUD.token);
+function cloudSave() { kvPut("cloud", CLOUD); }
+function parseRepo(v) {
+  v = String(v || "").trim().replace(/\.git$/, "").replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/^\/+|\/+$/g, "");
+  const m = v.match(/^([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)$/);
+  return m ? `${m[1]}/${m[2]}` : "";
+}
+async function gh(path, { method = "GET", body, raw = false, token } = {}) {
+  const headers = { Authorization: `Bearer ${token || CLOUD.token}`, Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+  if (body) headers["Content-Type"] = "application/json";
+  return withTimeout(fetch(`https://api.github.com${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: "no-store" }), 25000);
+}
+function ghErr(status) { const e = new Error("http " + status); e.code = status === 401 ? "token" : status === 403 ? "permissao" : status === 404 ? "repo" : "http"; return e; }
+const CLOUD_MSG = {
+  token: "O token expirou ou foi apagado. Crie um novo no GitHub e cole aqui.",
+  permissao: "O token não tem permissão para gravar nesse repositório. Ele precisa de Contents: Read and write.",
+  repo: "Não encontrei esse repositório. Confira o nome e se o token tem acesso a ele.",
+  rede: "Sem conexão com o GitHub agora. O app tenta de novo sozinho.",
+  http: "O GitHub recusou o backup. O app tenta de novo mais tarde.",
+  publico: "Esse repositório é público: qualquer pessoa veria seus dados. Deixe-o privado em Settings do repositório.",
+  grande: "O backup ficou grande demais para o GitHub."
+};
+function b64utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function fmtAgo(ts) {
+  if (!ts) return "ainda não";
+  const d = new Date(ts), t = new Date();
+  const hm = `${d.getHours()}h${pad(d.getMinutes())}`;
+  if (iso(d) === iso(t)) return `hoje às ${hm}`;
+  const y = new Date(t); y.setDate(y.getDate() - 1);
+  if (iso(d) === iso(y)) return `ontem às ${hm}`;
+  return `${d.getDate()} de ${MESES[d.getMonth()]} às ${hm}`;
+}
+let cloudBusy = false, cloudTimer;
+async function cloudBackup(manual = false) {
+  if (!cloudOn() || cloudBusy || S.demo) return { ok: false, why: "busy" };
+  // segurança: nunca sobrescreve sozinho um backup com livros por uma estante vazia
+  if (!manual && !S.books.length && CLOUD.lastBooks > 0) return { ok: false, why: "vazio" };
+  if (navigator.onLine === false) { CLOUD.error = "rede"; cloudSave(); return { ok: false, why: "rede" }; }
+  cloudBusy = true;
+  try {
+    const raw = JSON.stringify(S);
+    const hash = hashStr(raw) + ":" + raw.length;
+    if (!manual && hash === CLOUD.lastHash) { CLOUD.dirty = false; cloudSave(); return { ok: true, skipped: true }; }
+    const body = JSON.stringify(Object.assign({}, S, { backupAt: new Date().toISOString() }));
+    if (body.length > 45 * 1024 * 1024) throw Object.assign(new Error("grande"), { code: "grande" });
+    const path = `/repos/${CLOUD.repo}/contents/${CLOUD_FILE}`;
+    const getSha = async () => { const g = await gh(path); if (g.status === 200) return (await g.json()).sha; if (g.status === 404) return ""; throw ghErr(g.status); };
+    let sha = CLOUD.lastSha || await getSha();
+    const message = `Backup ${new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · ${plural(S.books.length, "livro", "livros")}`;
+    const put = s2 => gh(path, { method: "PUT", body: Object.assign({ message, content: b64utf8(body) }, s2 ? { sha: s2 } : {}) });
+    let r = await put(sha);
+    if (r.status === 409 || r.status === 422) { sha = await getSha(); r = await put(sha); } // versão local desatualizada
+    if (r.status !== 200 && r.status !== 201) throw ghErr(r.status);
+    const j = await r.json();
+    Object.assign(CLOUD, { lastSha: (j.content && j.content.sha) || "", lastHash: hash, lastAt: Date.now(), lastBooks: S.books.length, dirty: false, error: "" });
+    cloudSave();
+    return { ok: true };
+  } catch (e) {
+    CLOUD.error = e.code || "rede"; cloudSave();
+    return { ok: false, why: CLOUD.error };
+  } finally {
+    cloudBusy = false;
+    const box = document.getElementById("cl-box"); if (box) box.innerHTML = cloudBoxHTML();
+  }
+}
+function cloudSchedule(delay = CLOUD_DELAY) {
+  if (!cloudOn() || !CLOUD.auto) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => {
+    const since = Date.now() - CLOUD.lastAt;
+    if (since < CLOUD_MIN_GAP) return cloudSchedule(CLOUD_MIN_GAP - since + 1000);
+    cloudBackup();
+  }, delay);
+}
+document.addEventListener("visibilitychange", () => {
+  // ao sair do app, tenta salvar o que mudou
+  if (document.visibilityState === "hidden" && cloudOn() && CLOUD.auto && CLOUD.dirty) cloudBackup();
+});
+window.addEventListener("online", () => { if (cloudOn() && CLOUD.auto && CLOUD.dirty) cloudBackup(); });
+async function cloudLatestInfo(repo, token) {
+  const r = await gh(`/repos/${repo}/commits?path=${CLOUD_FILE}&per_page=1`, { token });
+  if (r.status !== 200) return null;
+  const list = await r.json();
+  if (!list.length) return null;
+  return { date: new Date(list[0].commit.author.date), msg: list[0].commit.message };
+}
+async function cloudFetch(ref) {
+  const r = await gh(`/repos/${CLOUD.repo}/contents/${CLOUD_FILE}${ref ? `?ref=${ref}` : ""}`, { raw: true });
+  if (r.status !== 200) throw ghErr(r.status);
+  const data = JSON.parse(await r.text());
+  if (!data || !Array.isArray(data.books) || !Array.isArray(data.log)) throw Object.assign(new Error("formato"), { code: "http" });
+  return data;
+}
+function applyRestored(data) {
+  S = Object.assign(defaultState(), data, { demo: false, demoDismissed: true });
+  delete S.backupAt;
+  applyTheme(); coverCache.clear();
+  const raw = JSON.stringify(S);
+  Object.assign(CLOUD, { lastHash: hashStr(raw) + ":" + raw.length, dirty: false, lastBooks: S.books.length });
+  cloudSave(); storePut(S); render();
+}
+function cloudBoxHTML() {
+  if (!cloudOn()) return `
+    <p class="muted small" style="margin:0">Salva seus dados num repositório <b>privado</b> seu no GitHub sempre que algo muda. Cada backup vira uma versão que pode ser recuperada.</p>
+    <label class="field"><span>Repositório</span><input class="input" id="cl-repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="seu-usuario/marcador-backup" value="${esc(CLOUD.repo)}"></label>
+    <label class="field"><span>Token de acesso</span><input class="input" id="cl-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <button class="btn btn-primary" data-cl-connect>Conectar</button>`;
+  const err = CLOUD.error && CLOUD_MSG[CLOUD.error];
+  return `
+    <div class="cl-status"><span class="cl-dot ${CLOUD.error && CLOUD.error !== "rede" ? "bad" : cloudBusy ? "busy" : "ok"}"></span>
+      <span><b>${esc(CLOUD.repo)}</b><small>${cloudBusy ? "Salvando…" : `Último backup: ${fmtAgo(CLOUD.lastAt)}`}${CLOUD.dirty && !cloudBusy ? " · alterações pendentes" : ""}</small></span></div>
+    ${err ? `<p class="note ${CLOUD.error === "rede" ? "" : "err"}" style="margin:0">${err}</p>` : ""}
+    ${CLOUD.error === "token" ? `<label class="field"><span>Novo token</span><input class="input" id="cl-newtoken" type="password" autocomplete="off" placeholder="github_pat_…"></label><button class="btn btn-primary" data-cl-retoken>Salvar novo token</button>` : ""}
+    <label class="toggle"><span><b>Backup automático</b><small>Salva sozinho depois que você mexe nos dados</small></span><input type="checkbox" id="cl-auto" ${CLOUD.auto ? "checked" : ""}><i aria-hidden="true"></i></label>
+    <div class="btn-row"><button class="btn btn-soft" data-cl-now ${cloudBusy ? "disabled" : ""}>Fazer backup</button><button class="btn btn-soft" data-cl-restore>Restaurar</button></div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap"><button class="link" data-cl-versions>Versões anteriores</button><button class="link" data-cl-off style="color:var(--rose)">Desconectar</button></div>`;
+}
+async function cloudConnect(sh) {
+  const box = $("#cl-box", sh), slot = $(".cl-slot", sh);
+  const repo = parseRepo($("#cl-repo", sh).value), token = $("#cl-token", sh).value.trim();
+  const note = (t, bad = true) => { slot.innerHTML = `<p class="note ${bad ? "err" : ""}">${t}</p>`; };
+  if (!repo) return note("Escreva o repositório no formato <b>usuário/nome</b>, por exemplo ruanlsvi/marcador-backup.");
+  if (token.length < 20) return note("Cole o token completo. Ele começa com <b>github_pat_</b> ou <b>ghp_</b>.");
+  const btn = $("[data-cl-connect]", sh); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>`;
+  note("Conferindo o repositório…", false);
+  try {
+    const r = await gh(`/repos/${repo}`, { token });
+    if (r.status !== 200) throw ghErr(r.status);
+    const info = await r.json();
+    if (!info.private) throw Object.assign(new Error("publico"), { code: "publico" });
+    const existing = await cloudLatestInfo(repo, token).catch(() => null);
+    const connect = () => { CLOUD = Object.assign(CLOUD, { repo, token, auto: true, lastAt: 0, lastHash: "", lastSha: "", lastBooks: 0, dirty: false, error: "" }); cloudSave(); };
+    if (existing) {
+      // já há um backup lá: o usuário decide antes de conectar, para nada ser sobrescrito sem querer
+      slot.innerHTML = "";
+      const ok = await inlineConfirm(slot, { text: `Esse repositório já tem um backup de <b>${fmtAgo(existing.date.getTime())}</b> (${esc(existing.msg.replace(/^Backup [^·]*· ?/, ""))}). O que fazer?`, yes: "Restaurar esse backup", no: "Substituir pelos dados deste aparelho" });
+      connect();
+      if (ok) {
+        try {
+          const data = await cloudFetch();
+          applyRestored(data);
+          CLOUD.lastAt = existing.date.getTime(); cloudSave();
+          box.innerHTML = cloudBoxHTML();
+          toast(`Backup restaurado: ${plural(S.books.length, "livro", "livros")}`);
+        } catch (err) { box.innerHTML = cloudBoxHTML(); slot.innerHTML = `<p class="note err">${CLOUD_MSG[err.code] || CLOUD_MSG.rede}</p>`; }
+        return;
+      }
+    } else connect();
+    slot.innerHTML = "";
+    box.innerHTML = cloudBoxHTML();
+    const res = await cloudBackup(true);
+    if (res.ok) toast(existing ? "Conectado. A nuvem agora tem os dados deste aparelho (a versão anterior continua no histórico)." : "Conectado. Primeiro backup feito!");
+  } catch (e) {
+    note(e.code === "token" ? "O GitHub não aceitou esse token. Confira se copiou inteiro e se ele não expirou." : (CLOUD_MSG[e.code] || CLOUD_MSG.rede));
+    btn.disabled = false; btn.textContent = "Conectar";
+  }
+}
+function openVersions() {
+  const html = `<div class="sheet-head"><div><span class="eyebrow">Backup na nuvem</span><h2>Versões anteriores</h2></div></div>
+    <p class="muted small" style="margin:0">Cada backup fica guardado no GitHub. Toque numa versão para restaurá-la.</p>
+    <div class="prog-list" id="vs-list"><div class="empty"><span class="spinner"></span>Carregando…</div></div><div class="confirm-slot"></div>`;
+  openLayer(html, {
+    onMount: async sh => {
+      const list = $("#vs-list", sh);
+      try {
+        const r = await gh(`/repos/${CLOUD.repo}/commits?path=${CLOUD_FILE}&per_page=20`);
+        if (r.status !== 200) throw ghErr(r.status);
+        const items = await r.json();
+        list.innerHTML = items.length ? items.map((c, i) => `<button class="prog-item shelf-item" style="display:grid;grid-template-columns:1fr auto" data-ver="${c.sha}">
+          <span><span class="t" style="display:block">${fmtAgo(new Date(c.commit.author.date).getTime())}</span><span class="d">${esc(c.commit.message.replace(/^Backup [^·]*· ?/, ""))}${i === 0 ? " · mais recente" : ""}</span></span><span class="v">Restaurar</span></button>`).join("")
+          : `<p class="muted small">Ainda não há backups.</p>`;
+      } catch (e) { list.innerHTML = `<p class="note err">${CLOUD_MSG[e.code] || CLOUD_MSG.rede}</p>`; }
+      sh.addEventListener("click", async e => {
+        const v = e.target.closest("[data-ver]");
+        if (!v) return;
+        try {
+          const data = await cloudFetch(v.dataset.ver);
+          const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Essa versão tem ${plural(data.books.length, "livro", "livros")}. Substituir os dados atuais por ela? (Os dados atuais continuam salvos no último backup.)`, yes: "Restaurar", danger: true });
+          if (!ok) return;
+          applyRestored(data); closeLayer(); toast("Versão restaurada");
+        } catch (err) { toast(CLOUD_MSG[err.code] || CLOUD_MSG.rede); }
+      });
+    }
+  });
+}
+
 async function exportBackup() {
   const name = `marcador-backup-${today()}.json`;
   const r = await shareFile(name, JSON.stringify(S), "application/json", "Backup do Marcador");
@@ -2932,6 +3195,8 @@ function hideSplash() {
   const saved = await storeGet();
   if (saved && Array.isArray(saved.books)) S = Object.assign(defaultState(), saved, { seen: Object.assign(defaultState().seen, saved.seen || {}), sessions: saved.sessions || [] });
   applyTheme();
+  try { const c = await kvGet("cloud"); if (c) CLOUD = Object.assign(CLOUD, c); } catch (e) {}
+  if (cloudOn() && CLOUD.auto && CLOUD.dirty) setTimeout(() => cloudBackup(), 5000);
   if (!isNative && !window.MARCADOR_WEB && !S.books.length && !S.demoDismissed) seedDemo();
   save();
   setTab("hoje");
