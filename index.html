@@ -37,6 +37,13 @@
   --gold: #B3843A;
   --gold-soft: #EBD9AE;
   --rose: #9A3F3A;
+  --lido-ink: #8A6421;
+  --blue: #4E5C8F;
+  --blue-soft: rgba(78, 92, 143, .12);
+  --shadow: 60, 40, 10;
+  --fab-shadow: rgba(46, 91, 79, .32);
+  --scrim: rgba(42, 37, 30, .42);
+  --seg-on: var(--card);
   --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: "Source Sans 3", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --sat: env(safe-area-inset-top, 0px);
@@ -45,6 +52,28 @@
   --sar: env(safe-area-inset-right, 0px);
   --nav-h: 64px;
   color-scheme: light;
+}
+/* Tema escuro: papel à luz de abajur. Marrom quente, nunca preto puro. */
+:root[data-theme="dark"] {
+  --paper: #1B1713;
+  --paper-deep: #342B21;
+  --card: #241F19;
+  --ink: #EFE6D1;
+  --ink-soft: #A99D87;
+  --line: #3A3127;
+  --accent: #79AE9B;
+  --accent-ink: #12201B;
+  --gold: #D3A55B;
+  --gold-soft: #45371F;
+  --rose: #DE857B;
+  --lido-ink: #E2BC79;
+  --blue: #9DAAE0;
+  --blue-soft: rgba(157, 170, 224, .14);
+  --shadow: 0, 0, 0;
+  --fab-shadow: rgba(0, 0, 0, .45);
+  --scrim: rgba(0, 0, 0, .6);
+  --seg-on: #4A3E30;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -113,7 +142,7 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   height: 56px; padding: 0 22px 0 18px; border-radius: 28px; border: 0;
   background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 16px;
   display: flex; align-items: center; gap: 8px;
-  box-shadow: 0 6px 18px rgba(46, 91, 79, .32);
+  box-shadow: 0 6px 18px var(--fab-shadow);
 }
 .fab svg { width: 22px; height: 22px; }
 
@@ -139,8 +168,8 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .st-lendo { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.st-relendo { color: #4E5C8F; background: rgba(78, 92, 143, .12); }
-.st-lido { color: #8A6421; background: var(--gold-soft); }
+.st-relendo { color: var(--blue); background: var(--blue-soft); }
+.st-lido { color: var(--lido-ink); background: var(--gold-soft); }
 .st-nao_lido { color: var(--ink-soft); background: var(--paper-deep); }
 .st-abandonado { color: var(--rose); background: color-mix(in srgb, var(--rose) 11%, transparent); }
 
@@ -151,14 +180,14 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--paper-deep); border-radius: 12px; padding: 4px; gap: 4px; }
 .seg button { border: 0; background: transparent; min-height: 40px; border-radius: 9px; font-weight: 600; color: var(--ink-soft); font-size: 14.5px; padding: 0 6px; }
-.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(60, 45, 20, .15); }
+.seg button[aria-pressed="true"] { background: var(--seg-on); color: var(--ink); box-shadow: 0 1px 3px rgba(var(--shadow), .15); }
 .muted { color: var(--ink-soft); }
 .small { font-size: 14px; }
 .empty { text-align: center; padding: 28px 12px; color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .empty h3 { color: var(--ink); font-size: 20px; }
 
 /* ---------- Capas ---------- */
-.cover { aspect-ratio: 2 / 3; width: 100%; border-radius: 3px 6px 6px 3px; object-fit: cover; background: var(--paper-deep); box-shadow: 0 1px 1px rgba(60, 40, 10, .12), 0 6px 14px rgba(60, 40, 10, .16); display: block; }
+.cover { aspect-ratio: 2 / 3; width: 100%; border-radius: 3px 6px 6px 3px; object-fit: cover; background: var(--paper-deep); box-shadow: 0 1px 1px rgba(var(--shadow), .12), 0 6px 14px rgba(var(--shadow), .16); display: block; }
 
 /* ---------- Hoje ---------- */
 .greet { gap: 2px; }
@@ -221,7 +250,7 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 /* ---------- Folhas (modais) ---------- */
 .layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
-.scrim { position: absolute; inset: 0; background: rgba(42, 37, 30, .42); opacity: 0; transition: opacity .2s; pointer-events: auto; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity .2s; pointer-events: auto; }
 .sheet {
   position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 600px;
   max-height: calc(100% - var(--sat) - 24px); overflow-y: auto; overscroll-behavior: contain;
@@ -303,7 +332,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .time-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
-.sum-preview { width: 100%; border-radius: 10px; box-shadow: 0 8px 26px rgba(60, 40, 10, .2); background: var(--card); display: block; }
+.sum-preview { width: 100%; border-radius: 10px; box-shadow: 0 8px 26px rgba(var(--shadow), .2); background: var(--card); display: block; }
 .sum-wrap { display: flex; justify-content: center; }
 .sum-wrap.stories .sum-preview { max-width: 300px; }
 .sum-wrap.feed .sum-preview { max-width: 420px; }
@@ -313,6 +342,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 
+<script>
+(function () {
+  var t = "auto";
+  try { t = localStorage.getItem("marcador.theme") || "auto"; } catch (e) {}
+  var dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+})();
+</script>
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
@@ -827,6 +864,27 @@ function greeting(d = new Date()) {
   const n = (S.name || "").trim();
   return { hello: n ? `${g}, ${n}` : g, ask: "Pronto para mais leituras?" };
 }
+const THEMES = { auto: "Automático", light: "Claro", dark: "Escuro" };
+const darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+function applyTheme() {
+  const t = S.theme || "auto";
+  const dark = t === "dark" || (t === "auto" && !!(darkMQ && darkMQ.matches));
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  try { localStorage.setItem("marcador.theme", t); } catch (e) {}
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || (dark ? "#1B1713" : "#F7F0DC");
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", bg));
+  // ícones da barra do Android: claros no tema escuro, escuros no tema claro
+  if (isNative) {
+    try {
+      const SB = (Capacitor.Plugins && Capacitor.Plugins.SystemBars) || (Capacitor.registerPlugin && Capacitor.registerPlugin("SystemBars"));
+      if (SB && SB.setStyle) SB.setStyle({ style: dark ? "DARK" : "LIGHT" }).catch(() => {});
+    } catch (e) {}
+  }
+}
+if (darkMQ) {
+  const onSys = () => { if ((S.theme || "auto") === "auto") applyTheme(); };
+  darkMQ.addEventListener ? darkMQ.addEventListener("change", onSys) : darkMQ.addListener(onSys);
+}
 function demoBanner() {
   if (!S.demo) return "";
   return `<div class="demo-banner"><span>Você está vendo <b>livros de exemplo</b>.</span><button class="mini-btn primary" data-act="clear-demo">Começar do zero</button></div>`;
@@ -1310,6 +1368,9 @@ function openSettings() {
   const g = S.goals[y] || {};
   const html = `
     <div class="sheet-head"><h2>Metas e ajustes</h2></div>
+    <div class="field"><span>Aparência</span>
+      <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
+    </div>
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
     <div class="field"><span>Meta de ${y}: livros no ano</span><input class="input num" id="g-year" type="number" inputmode="numeric" min="0" value="${g.year || ""}" placeholder="ex.: 24"></div>
@@ -1329,6 +1390,12 @@ function openSettings() {
       const nameIn = sh.querySelector("#g-name");
       nameIn.addEventListener("change", () => { S.name = nameIn.value.trim(); save(); render(); toast(S.name ? `Prazer, ${S.name}!` : "Nome removido"); });
       sh.addEventListener("click", async e => {
+        const th = e.target.closest("[data-theme-opt]");
+        if (th) {
+          S.theme = th.dataset.themeOpt; save(); applyTheme();
+          sh.querySelectorAll("[data-theme-opt]").forEach(b => b.setAttribute("aria-pressed", b === th));
+          return;
+        }
         if (e.target.closest("[data-savegoals]")) {
           setGoal(y, { year: Math.max(0, Math.round(Number($("#g-year", sh).value) || 0)), month: Math.max(0, Math.round(Number($("#g-month", sh).value) || 0)) });
           closeLayer(); render(); toast("Metas salvas");
@@ -1344,7 +1411,7 @@ function openSettings() {
               if (!data || !Array.isArray(data.books) || !Array.isArray(data.log)) throw new Error("formato");
               const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Este backup tem ${plural(data.books.length, "livro", "livros")}. Substituir os dados atuais por ele?`, yes: "Restaurar", danger: true });
               if (!ok) return;
-              S = Object.assign(defaultState(), data, { demo: false, demoDismissed: true });
+              S = Object.assign(defaultState(), data, { demo: false, demoDismissed: true }); applyTheme();
               coverCache.clear(); save(); closeLayer(); render(); toast("Backup restaurado");
             } catch (err) { toast("Esse arquivo não é um backup do Marcador."); }
           };
@@ -1353,7 +1420,7 @@ function openSettings() {
         if (e.target.closest("[data-wipe]")) {
           const ok = await inlineConfirm($(".confirm-slot", sh), { text: "Apagar todos os livros, metas e histórico? Isso não pode ser desfeito.", yes: "Apagar tudo", danger: true });
           if (!ok) return;
-          S = defaultState(); S.demoDismissed = true; coverCache.clear(); save(); closeLayer(); render(); toast("Dados apagados");
+          S = Object.assign(defaultState(), { theme: S.theme, name: S.name }); S.demoDismissed = true; coverCache.clear(); save(); closeLayer(); render(); toast("Dados apagados");
         }
       });
     }
@@ -2132,6 +2199,7 @@ $("#btn-settings").addEventListener("click", () => openSettings());
   await fontsReady();
   const saved = await storeGet();
   if (saved && Array.isArray(saved.books)) S = Object.assign(defaultState(), saved, { seen: Object.assign(defaultState().seen, saved.seen || {}), sessions: saved.sessions || [] });
+  applyTheme();
   if (!isNative && !window.MARCADOR_WEB && !S.books.length && !S.demoDismissed) seedDemo();
   save();
   setTab("hoje");
