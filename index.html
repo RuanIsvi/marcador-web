@@ -427,6 +427,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .time-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
+.privacy-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.privacy-link span { display: flex; flex-direction: column; gap: 1px; }
+.privacy-link b { font-weight: 600; font-size: 15.5px; }
+.privacy-link small { color: var(--ink-soft); font-size: 13px; }
+.privacy-link svg { width: 20px; height: 20px; color: var(--ink-soft); flex: none; }
+.privacy { display: flex; flex-direction: column; gap: 18px; }
+.privacy section { gap: 6px; }
+.privacy h3 { font-size: 18px; }
+.privacy p { margin: 0; line-height: 1.55; color: var(--ink); max-width: 62ch; }
 .cl-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
 .cl-status { display: flex; align-items: center; gap: 12px; }
 .cl-status span:last-child { display: flex; flex-direction: column; min-width: 0; }
@@ -1831,6 +1840,7 @@ function openSettings() {
     </div>
     <div class="confirm-slot"></div>
     <button class="btn btn-danger" data-wipe>Apagar todos os dados</button>
+    <button class="privacy-link" data-privacy><span><b>Privacidade e dados</b><small>O que fica no aparelho e o que sai dele</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
     <p class="muted small" style="margin:0">Marcador · ${S.books.length} livros · ${QUOTES.length} frases</p>`;
   openLayer(html, {
     onMount: sh => {
@@ -1883,6 +1893,7 @@ function openSettings() {
           cloudSave(); $("#cl-box", sh).innerHTML = cloudBoxHTML(); render(); toast("Backup na nuvem desconectado");
           return;
         }
+        if (e.target.closest("[data-privacy]")) { closeLayer(); setTimeout(openPrivacy, 300); return; }
         if (e.target.closest("[data-export]")) exportBackup();
         if (e.target.closest("[data-import]")) {
           const fi = $("#file-backup");
@@ -2166,6 +2177,25 @@ function openVersions() {
       });
     }
   });
+}
+
+function openPrivacy() {
+  const html = `
+    <div class="sheet-head"><div><span class="eyebrow">Ajustes</span><h2>Privacidade e dados</h2></div></div>
+    <div class="privacy">
+      <section><h3>Seus dados ficam com você</h3>
+        <p>Livros, progresso, metas, sessões de leitura e o seu nome ficam guardados só neste aparelho. O criador do Marcador não recebe nenhuma dessas informações: o app não tem servidor, cadastro nem coleta de estatísticas.</p></section>
+      <section><h3>Backup na nuvem (opcional)</h3>
+        <p>Se você ativar, uma cópia dos seus dados é salva num repositório privado <b>da sua própria conta</b> do GitHub, com um token que só você tem. O token fica guardado só neste aparelho e nunca vai para dentro do backup. ${cloudOn() ? `Hoje o backup está ligado e vai para <b>${esc(CLOUD.repo)}</b>.` : "Hoje o backup na nuvem está desligado."}</p></section>
+      <section><h3>Busca de livros</h3>
+        <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
+      <section><h3>Compartilhar imagens</h3>
+        <p>Os cards e resumos são criados no próprio aparelho. Eles só saem dele quando você escolhe compartilhar, e vão para o app que você escolher.</p></section>
+      <section><h3>Como apagar tudo</h3>
+        <p>Use “Apagar todos os dados” em Ajustes. Se usar o backup na nuvem, apague também o repositório no seu GitHub e o token em Settings → Developer settings.</p></section>
+    </div>
+    <button class="btn btn-soft" data-close>Entendi</button>`;
+  openLayer(html, { onMount: sh => sh.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeLayer(); }) });
 }
 
 async function exportBackup() {
