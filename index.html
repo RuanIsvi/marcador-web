@@ -746,6 +746,7 @@ function defaultState() {
     focus: null,
     notes: [],
     collections: [],
+    prefs: { authors: [], genres: [] },
     reminder: { on: false, time: "21:00" }
   };
 }
@@ -1893,7 +1894,7 @@ function openUpdate(id) {
    Só autores, assuntos e séries vão nas buscas; nada que identifique o leitor.
    ===================================================================== */
 const DISC_TTL = 12 * 3600e3;
-const DISC_VER = 2; // muda quando a forma de recomendar muda, para não reaproveitar sugestões antigas
+const DISC_VER = 3; // muda quando a forma de recomendar muda, para não reaproveitar sugestões antigas
 let DISC = { state: "idle", data: null, at: 0, sig: "", added: new Set() };
 const normKey = (t, a) => (String(t || "").split(/[:(]/)[0] + "|" + String(a || "").split(",")[0]).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9|]/g, "");
 function shelfKeys() {
@@ -1906,7 +1907,7 @@ const onShelf = (it, ks = shelfKeys()) => ks.has(normKey(it.title, it.authors)) 
 function discSig() {
   const sd = topSeeds();
   const ser = S.books.filter(b => b.series && b.volume && ["lido", "lendo", "relendo"].includes(b.status)).map(b => b.series + b.volume).sort();
-  return JSON.stringify([sd.authors, sd.cats, ser]);
+  return JSON.stringify([sd.authors, sd.genres, ser]);
 }
 const firstAuthor = a => String(a || "").split(",")[0].trim();
 function gItem(it) {
@@ -1957,45 +1958,95 @@ async function byAuthor(a) {
   return list;
 }
 // completa os assuntos (categorias) de alguns livros da estante, uma vez só por livro
-async function enrichCategories() {
-  const todo = S.books.filter(b => b.isbn && !b.categories && b.status !== "abandonado").slice(0, 6);
-  if (!todo.length) return;
-  await Promise.allSettled(todo.map(async b => {
-    const d = await httpJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanISBN(b.isbn)}`);
-    const v = d.items && d.items[0] && d.items[0].volumeInfo;
-    b.categories = (v && v.categories) || [];
-  }));
-  save();
+/* Fonte principal: Open Library (sem chave e sem o limite global do Google).
+   Pede a edição em português de cada livro, para vir com o título e a capa traduzidos. */
+const GENRES = [
+  ["fantasia", "Fantasia", "fantasy"], ["romance", "Romance", "romance"], ["suspense", "Suspense", "suspense"],
+  ["misterio", "Mistério e policial", "mystery"], ["ficcao_cientifica", "Ficção científica", "science fiction"], ["terror", "Terror", "horror"],
+  ["classicos", "Clássicos", "classics"], ["brasileira", "Literatura brasileira", "brazilian literature"], ["lgbt", "LGBTQIA+", "lgbtq"],
+  ["jovem", "Jovem adulto", "young adult fiction"], ["nao_ficcao", "Não ficção", "nonfiction"], ["autoajuda", "Autoajuda", "self-help"],
+  ["biografia", "Biografias", "biography"], ["poesia", "Poesia", "poetry"], ["filosofia", "Filosofia", "philosophy"], ["historia", "História", "history"]
+];
+const DEFAULT_GENRES = ["classicos", "brasileira", "fantasia"];
+const genreBy = k => GENRES.find(g => g[0] === k);
+const prefs = () => (S.prefs || (S.prefs = { authors: [], genres: [] }));
+let olCalls = 0, olFails = 0;
+const OL_FIELDS = "key,title,author_name,cover_i,first_publish_year,number_of_pages_median,isbn,editions,editions.key,editions.title,editions.cover_i,editions.isbn,editions.language,editions.number_of_pages";
+async function olSearch(q, sort) {
+  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&lang=pt&limit=24${sort ? `&sort=${sort}` : ""}&fields=${OL_FIELDS}`;
+  olCalls++;
+  for (let t = 0; t < 2; t++) {
+    try {
+      await wait(t ? 1200 : 150);
+      const d = await httpJSON(url);
+      return (d.docs || []).map(olItem).filter(x => x && x.title);
+    } catch (e) { /* tenta de novo */ }
+  }
+  olFails++;
+  return [];
+}
+function olItem(v) {
+  const ed = v.editions && v.editions.docs && v.editions.docs[0];
+  const useEd = ed && (!ed.language || ed.language.includes("por"));
+  const title = (useEd && ed.title) || v.title;
+  const cover = (useEd && ed.cover_i) || v.cover_i;
+  const isbns = ((useEd && ed.isbn) || v.isbn || []).map(cleanISBN);
+  const isbn = isbns.find(x => /^97[89](65|85)/.test(x)) || isbns.find(x => x.length === 13) || "";
+  const ps = parseSeries(title);
+  return {
+    title, authors: (v.author_name || []).slice(0, 2).join(", "), year: v.first_publish_year ? String(v.first_publish_year) : "",
+    pages: (useEd && ed.number_of_pages) || v.number_of_pages_median || 0, isbn,
+    series: (ps && ps.series) || "", volume: (ps && ps.volume) || 0, desc: "", cats: [], key: v.key || "",
+    thumb: cover ? `https://covers.openlibrary.org/b/id/${cover}-M.jpg` : "",
+    covers: cover ? [`https://covers.openlibrary.org/b/id/${cover}-L.jpg`] : []
+  };
 }
 function topSeeds() {
-  const w = { lido: 3, lendo: 3, relendo: 3, nao_lido: 1 }; // "desejo adquirir" não muda as sugestões (evita refazer buscas a cada "Quero ler")
-  const authors = new Map(), cats = new Map();
+  const w = { lido: 3, lendo: 3, relendo: 3, nao_lido: 1 }; // "desejo adquirir" não muda as sugestões
+  const authors = new Map();
   for (const b of S.books) {
     const k = w[b.status] || 0; if (!k) continue;
     const a = firstAuthor(b.authors); if (a) authors.set(a, (authors.get(a) || 0) + k);
-    for (const c of (b.categories || [])) { const cc = c.split("/")[0].trim(); if (cc && !/^general$/i.test(cc)) cats.set(cc, (cats.get(cc) || 0) + k); }
   }
-  const top = m => [...m.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
-  return { authors: top(authors).slice(0, 3), cats: top(cats).slice(0, 2) };
+  const shelf = [...authors.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  const pa = prefs().authors || [];
+  // autores escolhidos vêm primeiro; depois os mais lidos da estante
+  const all = [...pa, ...shelf.filter(a => !pa.some(x => lastName(x) === lastName(a)))];
+  return { authors: all.slice(0, 5), mine: pa.length, genres: (prefs().genres || []).slice(0, 4) };
 }
-async function discRecs(ks) {
-  const { authors, cats } = topSeeds();
-  if (!authors.length) return [];
-  const pools = [];
-  for (const a of authors) pools.push(await byAuthor(a));
-  for (const c of cats) pools.push(await gSearch(`subject:"${c}"`, 20, true));
+function mix(pools, ks, max) {
   const seen = new Set(), out = [];
-  // intercala: um de cada busca por vez, para misturar autores e assuntos
-  for (let i = 0; i < 20 && out.length < 18; i++) {
+  for (let i = 0; i < 24 && out.length < max; i++) {
     for (const pool of pools) {
-      const it = pool[i]; if (!it) continue;
+      const it = pool[i]; if (!it || !it.thumb) continue;
       const k = normKey(it.title, it.authors);
       if (seen.has(k) || onShelf(it, ks)) continue;
       seen.add(k); out.push(it);
+      if (out.length >= max) break;
     }
   }
-  // com capa primeiro
-  return out.sort((x, y) => (y.thumb ? 1 : 0) - (x.thumb ? 1 : 0));
+  return out;
+}
+async function discRecs(ks) {
+  const { authors } = topSeeds();
+  const pools = [];
+  for (const a of authors) {
+    const ln = lastName(a); if (!ln) continue;
+    const list = await olSearch(`author:${ln} language:por`, "readinglog");
+    pools.push(list.filter(it => fold(it.authors).includes(ln)));
+  }
+  return mix(pools, ks, 18);
+}
+async function discGenres(ks) {
+  const chosen = topSeeds().genres;
+  const keys = chosen.length ? chosen : DEFAULT_GENRES;
+  const out = [];
+  for (const k of keys) {
+    const g = genreBy(k); if (!g) continue;
+    const list = await olSearch(`subject:"${g[2]}" language:por`, "readinglog");
+    out.push({ k, label: g[1], list: mix([list], ks, 14) });
+  }
+  return { chosen: !!chosen.length, groups: out.filter(x => x.list.length) };
 }
 async function discNext(ks) {
   // próximo volume das séries que você leu ou está lendo
@@ -2011,10 +2062,9 @@ async function discNext(ks) {
   for (const b of targets) {
     const want = b.volume + 1, words = fold(b.series).split(/\s+/).filter(w => w.length > 3);
     const ln = lastName(b.authors);
-    const q = `${b.series}${ln ? ` inauthor:${ln}` : ""}`;
     const ok = it => it.volume === want && !onShelf(it, ks) && words.every(w => fold(it.title).includes(w));
-    let hit = (await gSearch(q, 20, true)).find(ok);
-    if (!hit) hit = (await gSearch(q, 20, false)).find(ok);
+    let hit = (await olSearch(`${b.series}${ln ? ` author:${ln}` : ""} language:por`)).find(ok);
+    if (!hit) hit = (await gSearch(`${b.series}${ln ? ` inauthor:${ln}` : ""}`, 20, true)).find(ok); // o Google, se responder
     if (hit) out.push({ ...hit, series: hit.series || b.series, from: b.title });
   }
   return out;
@@ -2030,14 +2080,14 @@ async function discLoad(force) {
   }
   DISC.state = "loading"; if (tab === "descobrir") $("#view").innerHTML = viewDescobrir();
   try {
-    await enrichCategories().catch(() => {});
     const ks = shelfKeys();
-    discCalls = 0; discFails = 0;
+    olCalls = 0; olFails = 0; discCalls = 0; discFails = 0;
     const next = await discNext(ks).catch(() => []);
     const recs = await discRecs(ks).catch(() => []);
-    const blocked = discCalls > 0 && discFails === discCalls;
-    if (!recs.length && !next.length && (blocked || !navigator.onLine)) throw new Error(blocked ? "google" : "offline");
-    DISC.data = { recs, next }; DISC.at = Date.now(); DISC.sig = discSig(); DISC.state = "ok";
+    const genres = await discGenres(ks).catch(() => ({ chosen: false, groups: [] }));
+    const nothing = !recs.length && !next.length && !genres.groups.length;
+    if (nothing && olCalls > 0 && olFails === olCalls) throw new Error("offline");
+    DISC.data = { recs, next, genres }; DISC.at = Date.now(); DISC.sig = discSig(); DISC.state = "ok";
     kvPut("discover", { v: DISC_VER, data: DISC.data, at: DISC.at, sig: DISC.sig }).catch(() => {});
   } catch (e) {
     DISC.err = e && e.message;
@@ -2045,6 +2095,57 @@ async function discLoad(force) {
     if (DISC.data) toast("Sem conexão: mostrando as últimas sugestões");
   }
   if (tab === "descobrir") { const y = window.scrollY; render(); window.scrollTo(0, y); }
+}
+/* Seus gostos: gêneros e autores escolhidos pela pessoa */
+function openTastes() {
+  const pr = prefs();
+  const st = { genres: [...(pr.genres || [])], authors: [...(pr.authors || [])] };
+  const shelfAuthors = () => [...new Set(S.books.filter(b => b.status !== "abandonado").map(b => firstAuthor(b.authors)).filter(Boolean))]
+    .filter(a => !st.authors.some(x => lastName(x) === lastName(a))).slice(0, 12);
+  const draw = sh => {
+    $(".t-genres", sh).innerHTML = GENRES.map(([k, l]) => `<button class="chip" data-tg="${k}" aria-pressed="${st.genres.includes(k)}">${st.genres.includes(k) ? "✓ " : ""}${l}</button>`).join("");
+    $(".t-authors", sh).innerHTML = st.authors.length ? st.authors.map((a, i) => `<button class="chip" aria-pressed="true" data-trm="${i}">${esc(a)} ×</button>`).join("") : `<span class="muted small">Nenhum autor escolhido ainda.</span>`;
+    const sug = shelfAuthors();
+    $(".t-sug", sh).innerHTML = sug.length ? `<span class="muted small" style="width:100%">Da sua estante:</span>${sug.map(a => `<button class="chip" data-tsug="${esc(a)}">+ ${esc(a)}</button>`).join("")}` : "";
+    $(".t-count", sh).textContent = st.genres.length > 4 ? "As sugestões usam os 4 primeiros gêneros que você marcar." : "";
+  };
+  const addAuthor = (name, sh) => {
+    const n = String(name || "").replace(/\s+/g, " ").trim();
+    if (n.length < 2) return;
+    if (!st.authors.some(x => fold(x) === fold(n))) st.authors.push(n);
+    draw(sh);
+  };
+  const html = `
+    <div class="sheet-head"><div><span class="eyebrow">Descobrir</span><h2>Seus gostos</h2></div></div>
+    <p class="muted" style="margin:0">As sugestões misturam o que você escolher aqui com os livros da sua estante.</p>
+    <div class="field"><span>Gêneros</span><div class="pick-chips t-genres"></div><small class="muted t-count"></small></div>
+    <div class="field"><span>Autores que você gosta</span>
+      <div class="isbn-row"><input class="input" id="t-au" placeholder="Nome do autor" autocomplete="off" enterkeyhint="done"><button class="btn btn-soft" data-tadd>Adicionar</button></div>
+      <div class="pick-chips t-authors"></div>
+      <div class="pick-chips t-sug"></div>
+    </div>
+    <button class="btn btn-primary" data-tsave>Salvar meus gostos</button>`;
+  openLayer(html, {
+    onMount: sh => {
+      draw(sh);
+      $("#t-au", sh).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addAuthor(e.target.value, sh); e.target.value = ""; } });
+      sh.addEventListener("click", e => {
+        const g = e.target.closest("[data-tg]");
+        if (g) { const k = g.dataset.tg; st.genres = st.genres.includes(k) ? st.genres.filter(x => x !== k) : [...st.genres, k]; draw(sh); return; }
+        const rm = e.target.closest("[data-trm]"); if (rm) { st.authors.splice(Number(rm.dataset.trm), 1); draw(sh); return; }
+        const sg = e.target.closest("[data-tsug]"); if (sg) { addAuthor(sg.dataset.tsug, sh); return; }
+        if (e.target.closest("[data-tadd]")) { const i = $("#t-au", sh); addAuthor(i.value, sh); i.value = ""; return; }
+        if (e.target.closest("[data-tsave]")) {
+          const i = $("#t-au", sh); if (i.value.trim()) addAuthor(i.value, sh);
+          S.prefs = { genres: st.genres, authors: st.authors };
+          save(); closeLayer();
+          DISC.state = "idle";
+          setTimeout(() => discLoad(true), 300);
+          toast("Gostos salvos. Buscando sugestões…");
+        }
+      });
+    }
+  });
 }
 function discCard(it, sec, i, ks) {
   const has = onShelf(it, ks);
@@ -2064,23 +2165,34 @@ function discSection(title, note, list, sec, ks) {
   return `<section><div class="sec-head"><h2>${title}</h2></div>${note ? `<p class="disc-note">${note}</p>` : ""}<div class="disc-row">${list.map((it, i) => discCard(it, sec, i, ks)).join("")}</div></section>`;
 }
 function viewDescobrir() {
-  const head = `<section class="disc-intro"><span class="eyebrow">Descobrir</span><h1>Sua próxima leitura</h1><p>Sugestões a partir dos livros da sua estante.${DISC.data ? ` <button class="link" data-disc-refresh>Atualizar</button>` : ""}</p></section>`;
+  const busy = DISC.state === "loading";
+  const head = `<section class="disc-intro"><span class="eyebrow">Descobrir</span><h1>Sua próxima leitura</h1><p>Sugestões a partir da sua estante e dos seus gostos.</p>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px"><button class="link" data-disc-tastes>Ajustar meus gostos</button>${DISC.data && !busy ? `<button class="link" data-disc-refresh>Atualizar</button>` : ""}</div></section>`;
   const skel = t => `<section><div class="sec-head"><h2>${t}</h2></div><div class="disc-row">${'<span class="disc-skel"></span>'.repeat(4)}</div></section>`;
-  if (DISC.state === "loading" && !DISC.data) return head + skel("Recomendados para você") + skel("Próximo da série");
-  if (DISC.state === "error" && !DISC.data) return head + (DISC.err === "google"
-    ? `<div class="empty"><h3>O Google Livros não respondeu</h3><p>Ele limita quantas buscas podem ser feitas em pouco tempo. Espere alguns minutos e tente de novo.</p><button class="btn btn-primary" data-disc-refresh>Tentar de novo</button></div>`
-    : `<div class="empty"><h3>Sem conexão</h3><p>As sugestões vêm da internet. Confira a conexão e tente de novo.</p><button class="btn btn-primary" data-disc-refresh>Tentar de novo</button></div>`);
+  if (busy && !DISC.data) return head + skel("Recomendados para você") + skel("Populares em português");
+  if (DISC.state === "error" && !DISC.data) return head + `<div class="empty"><h3>Não consegui buscar sugestões</h3><p>As sugestões vêm da Open Library, pela internet. Confira a conexão e tente de novo.</p><button class="btn btn-primary" data-disc-refresh>Tentar de novo</button></div>`;
   if (!DISC.data) return head + skel("Recomendados para você");
-  const ks = shelfKeys(), d = DISC.data;
-  const noSeeds = !topSeeds().authors.length;
+  const ks = shelfKeys(), d = DISC.data, sd = topSeeds();
+  const g = d.genres || { groups: [] };
+  const genreHtml = g.chosen
+    ? g.groups.map(x => discSection(x.label, "Populares em português.", x.list, "g:" + x.k, ks)).join("")
+    : discSection("Populares em português", "Clássicos, literatura brasileira e fantasia. Escolha seus gêneros em “Ajustar meus gostos”.", g.groups.flatMap(x => x.list).filter((it, i, a) => a.findIndex(y => normKey(y.title, y.authors) === normKey(it.title, it.authors)) === i).slice(0, 18), "pop", ks);
+  const empty = !(d.next || []).length && !(d.recs || []).length && !g.groups.length;
   return head
-    + (noSeeds ? `<div class="empty" style="padding:18px"><h3>Comece pela estante</h3><p>Adicione alguns livros e as recomendações aparecem aqui, com base nos autores e assuntos que você lê.</p></div>` : "")
     + discSection("Próximo da série", "Continuações das séries que você está lendo ou já leu.", d.next, "next", ks)
-    + discSection("Recomendados para você", "Pelos autores e assuntos da sua estante, em português.", d.recs, "recs", ks)
-    + (!noSeeds && !(d.recs || []).length ? `<p class="muted small" style="margin:0">Ainda não encontrei recomendações para a sua estante. Tente atualizar mais tarde.</p>` : "")
-    + (DISC.state === "loading" ? `<p class="muted small" style="text-align:center">Atualizando…</p>` : "");
+    + discSection(sd.mine ? "Dos autores que você gosta" : "Recomendados para você", "Edições em português dos autores da sua estante e dos que você escolheu.", d.recs, "recs", ks)
+    + genreHtml
+    + (empty ? `<div class="empty" style="padding:18px"><h3>Nada por aqui ainda</h3><p>Escolha alguns gêneros e autores em “Ajustar meus gostos”.</p><button class="btn btn-primary" data-disc-tastes>Ajustar meus gostos</button></div>` : "")
+    + (busy ? `<p class="muted small" style="text-align:center">Atualizando…</p>` : "")
+    + `<p class="muted small" style="margin:0">Sugestões da Open Library. Alguns lançamentos brasileiros recentes podem não aparecer.</p>`;
 }
-const discGet = ref => { const [sec, i] = String(ref).split(":"); return DISC.data && DISC.data[sec] && DISC.data[sec][Number(i)]; };
+function discGet(ref) {
+  const parts = String(ref).split(":"), i = Number(parts.pop()), sec = parts.join(":");
+  const d = DISC.data; if (!d) return null;
+  if (sec.startsWith("g:")) { const grp = (d.genres.groups || []).find(x => x.k === sec.slice(2)); return grp && grp.list[i]; }
+  if (sec === "pop") { const all = (d.genres.groups || []).flatMap(x => x.list).filter((it, j, a) => a.findIndex(y => normKey(y.title, y.authors) === normKey(it.title, it.authors)) === j); return all[i]; }
+  return d[sec] && d[sec][i];
+}
 async function addFromDisc(it, status) {
   if (onShelf(it)) { toast("Esse livro já está na sua estante"); return null; }
   const nb = { id: uid(), isbn: it.isbn || "", title: it.title, authors: it.authors || "", pages: it.pages || 0, chapters: 0, format: "fisico", unit: "pagina",
@@ -3153,7 +3265,7 @@ function openPrivacy() {
       <section><h3>Busca de livros</h3>
         <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
       <section><h3>Descobrir</h3>
-        <p>Para as recomendações, o app pesquisa no Google Livros os <b>sobrenomes dos autores, os assuntos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
+        <p>Para as recomendações, o app pesquisa na Open Library (e, para séries, também no Google Livros) os <b>sobrenomes dos autores, os gêneros escolhidos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
       <section><h3>Câmera</h3>
         <p>A câmera só é usada quando você toca em escanear o ISBN. A imagem é lida no próprio aparelho e não é gravada nem enviada: só o número do ISBN segue para a busca.</p></section>
       <section><h3>Compartilhar imagens</h3>
@@ -4260,6 +4372,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-focus-resume]")) return S.focus && openFocus(S.focus.bookId);
   const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; render(); return; }
   if (e.target.closest("[data-disc-refresh]")) { discLoad(true); return; }
+  if (e.target.closest("[data-disc-tastes]")) { openTastes(); return; }
   const dw = e.target.closest("[data-want]"); if (dw) { const it = discGet(dw.dataset.want); if (it) addFromDisc(it, "desejo"); return; }
   const dd = e.target.closest("[data-disc]"); if (dd) { const it = discGet(dd.dataset.disc); if (it) openDiscItem(it); return; }
   const cc = e.target.closest("[data-coll]"); if (cc) { shelfColl = shelfColl === cc.dataset.coll ? null : cc.dataset.coll; render(); return; }
