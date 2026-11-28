@@ -1947,6 +1947,17 @@ function openUpdate(id) {
 
 
 /* =====================================================================
+   Modo imersivo (tela cheia): opcional, só no Android/navegadores que permitem.
+   O navegador exige um toque da pessoa antes de entrar em tela cheia.
+   ===================================================================== */
+const canImmersive = () => !isNative && !!document.documentElement.requestFullscreen && !/iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+function enterImmersive() {
+  if (!S.immersive || !canImmersive() || document.fullscreenElement) return;
+  try { document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); } catch (e) {}
+}
+document.addEventListener("pointerup", enterImmersive, true);
+
+/* =====================================================================
    Temporadas: o app muda sozinho conforme a data (sem precisar de atualização)
    Natal: 1 a 26 de dezembro. Prévia a qualquer momento com ?tema=natal (e ?tema=nenhum para desligar).
    ===================================================================== */
@@ -3025,6 +3036,7 @@ function openSettings() {
     <div class="field"><span>Aparência</span>
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
+    ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do celular para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     ${seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
@@ -3055,6 +3067,12 @@ function openSettings() {
     onMount: sh => {
       sh.addEventListener("change", e => {
         if (e.target.id === "cl-auto") { CLOUD.auto = e.target.checked; cloudSave(); if (CLOUD.auto && CLOUD.dirty) cloudSchedule(2000); }
+      });
+      const imm = $("#immersive", sh);
+      if (imm) imm.addEventListener("change", () => {
+        S.immersive = imm.checked; save();
+        if (imm.checked) enterImmersive(); // o toque no interruptor já vale como gesto
+        else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       });
       const sfx = $("#season-fx", sh);
       if (sfx) sfx.addEventListener("change", () => { S.seasonFx = sfx.checked; save(); applySeason(); });
