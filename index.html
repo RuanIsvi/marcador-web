@@ -3,9 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F7F0DC" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1B1713" media="(prefers-color-scheme: dark)">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F0DC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1428,12 +1426,7 @@ function applyTheme() {
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   try { localStorage.setItem("marcador.theme", t); } catch (e) {}
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || (dark ? "#1B1713" : "#F7F0DC");
-  // barra de status do celular na mesma cor do app (as duas versões, clara e escura, seguem o tema escolhido)
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
-    if (m.dataset.media === undefined) m.dataset.media = m.getAttribute("media") || "";
-    if (t === "auto" && m.dataset.media) { m.setAttribute("media", m.dataset.media); m.setAttribute("content", /dark/.test(m.dataset.media) ? "#1B1713" : "#F7F0DC"); }
-    else { m.removeAttribute("media"); m.setAttribute("content", bg); }
-  });
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", bg));
   // ícones da barra do Android: claros no tema escuro, escuros no tema claro
   if (isNative) {
     try {

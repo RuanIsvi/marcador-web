@@ -1,7 +1,7 @@
 // Marcador: funcionamento sem internet.
 // Arquivos do próprio app: tenta a rede primeiro (para pegar atualizações) e usa a cópia guardada se estiver offline.
 // Buscas de ISBN e capas (outros sites) passam direto, sem cache.
-const CACHE = "marcador-44b1df76d9";
+const CACHE = "marcador-2cd26fdf73";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
