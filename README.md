@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ruanisvi/marcador-web/releases/latest/download/Marcador.apk"><b>Baixar para Android</b></a>
+  <a href="https://marcadorparaleitor.online/"><b>Abrir o Marcador</b></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="https://marcadorparaleitor.online/"><b>Abrir no iPhone</b></a>
+  <sub>funciona no iPhone e no Android</sub>
 </p>
 
 <br>
@@ -37,7 +37,6 @@
 - **Descobrir.** Recomendações a partir da sua estante e o próximo volume das séries que você lê. Gostou de um? Toque em "Quero ler".
 - **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
 - **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
-- **Lembrete de leitura** (Android). Um convite gentil no horário que você escolher, só nos dias em que ainda não leu.
 - **Calendário de leitura.** Cada dia lido ganha um marcadorzinho. Toque num dia para ver o que você leu.
 - **Uma frase por dia**, entre as 366 sobre leitura e conhecimento que vêm no app.
 - **Cards para compartilhar.** Um card para cada livro terminado e resumos do mês e do ano, para stories e feed, nas versões clara e escura.
@@ -47,13 +46,7 @@
 
 ## Como instalar
 
-### Android
-
-1. Toque em **[Baixar para Android](https://github.com/ruanisvi/marcador-web/releases/latest/download/Marcador.apk)** no seu celular.
-2. Abra o arquivo baixado. Se o Android pedir, permita **instalar apps desta fonte**.
-3. Se aparecer um aviso do Play Protect, toque em **Mais detalhes → Instalar mesmo assim**. O aviso aparece para qualquer app que não vem da Play Store.
-
-> Para atualizar, é só instalar a versão nova **por cima** da atual. Seus livros continuam lá.
+O Marcador é um app web: você instala direto pelo navegador, sem loja de aplicativos, e ele se atualiza sozinho.
 
 ### iPhone
 
@@ -61,7 +54,13 @@
 2. Toque em **Compartilhar**, o quadrado com a seta para cima.
 3. Escolha **Adicionar à Tela de Início** e depois **Adicionar**.
 
-> Abra sempre pelo ícone da tela de início. Pelo Safari comum, seus livros ficam guardados num lugar separado.
+### Android
+
+1. Abra **[marcadorparaleitor.online](https://marcadorparaleitor.online/)** no **Chrome**.
+2. Toque nos **três pontinhos** no canto de cima.
+3. Escolha **Instalar app** (ou **Adicionar à tela inicial**) e confirme.
+
+> Nos dois celulares, abra sempre pelo ícone da tela de início. Pelo navegador comum, seus livros ficam guardados num lugar separado.
 
 <br>
 
@@ -101,9 +100,9 @@ A meta é contada em livros concluídos, e as páginas aparecem como acompanhame
 </details>
 
 <details>
-<summary><b>O aviso do timer não tocou no iPhone.</b></summary>
+<summary><b>O aviso do timer não tocou.</b></summary>
 <br>
-No iPhone, o som só toca com o app aberto na tela. Durante o modo foco a tela fica acesa, então basta deixar o app aberto enquanto lê. No Android, o aviso chega como notificação mesmo com o celular bloqueado.
+O som do fim do timer só toca com o app aberto na tela. Durante o modo foco a tela fica acesa, então basta deixar o app aberto enquanto lê.
 </details>
 
 <details>
@@ -115,5 +114,5 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <br>
 
 <p align="center">
-  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Isvi</a> · 2026</sub>
+  <sub>Feito por <a href="https://github.com/ruanisvi">Lucas Santos</a> · 2026</sub>
 </p>

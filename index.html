@@ -553,14 +553,6 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 .time-line b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
-.apk-card { display: grid; grid-template-columns: 22px 1fr; gap: 14px; padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
-.apk-ico { width: 18px; height: 26px; margin-top: 2px; }
-.apk-txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.apk-txt > b { font-family: var(--display); font-size: 18px; font-weight: 600; }
-.apk-txt p b { font-weight: 600; }
-.apk-txt p { margin: 0; font-size: 14.5px; line-height: 1.5; }
-.apk-txt .muted { font-size: 13.5px; }
-.apk-txt .btn { margin-top: 4px; text-decoration: none; }
 .privacy-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
 .privacy-link span { display: flex; flex-direction: column; gap: 1px; }
 .privacy-link b { font-weight: 600; font-size: 15.5px; }
@@ -2886,23 +2878,11 @@ function openAdd(existing, prefillQuery) {
 /* =====================================================================
    Folha: metas e ajustes
    ===================================================================== */
-// Oferta do APK: só na versão web, só em celulares Android
-const APK_PAGE = "https://github.com/ruanisvi/marcador-web/releases/latest";
-function showAndroidOffer() { return !isNative && !!window.MARCADOR_WEB && /Android/i.test(navigator.userAgent || ""); }
 function openSettings() {
   const y = new Date().getFullYear(), m = new Date().getMonth();
   const g = S.goals[y] || {};
   const html = `
     <div class="sheet-head"><h2>Metas e ajustes</h2></div>
-    ${showAndroidOffer() ? `<div class="apk-card">
-      <svg class="apk-ico" viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg>
-      <div class="apk-txt">
-        <b>Usa Android? Instale o app</b>
-        <p>A versão para Android funciona como um app de verdade: o aviso do timer chega mesmo com o celular bloqueado, e você compartilha os cards direto para o Instagram e o WhatsApp.</p>
-        <p class="muted">Seus livros não passam sozinhos para o app. Antes de instalar, use <b>Exportar backup</b> ou o backup na nuvem aqui em Ajustes e restaure no app.</p>
-        <a class="btn btn-primary" href="${APK_PAGE}" target="_blank" rel="noopener">Baixar versão para Android</a>
-      </div>
-    </div>` : ""}
     <div class="field"><span>Aparência</span>
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
@@ -2914,12 +2894,11 @@ function openSettings() {
     <div class="goal-slot"></div>
     <button class="btn btn-primary" data-savegoals>Salvar metas</button>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
-    <div class="field"><span>Lembrete de leitura</span>
-      ${isNative ? `<label class="toggle"><span><b>Me lembrar de ler</b><small>Um convite gentil no horário escolhido. Se você já leu no dia, ele não aparece.</small></span><input type="checkbox" id="rem-on" ${S.reminder && S.reminder.on ? "checked" : ""}><i aria-hidden="true"></i></label>
-      <label class="field" id="rem-time-wrap" ${S.reminder && S.reminder.on ? "" : "hidden"}><span>Horário</span><input class="input" type="time" id="rem-time" value="${esc((S.reminder && S.reminder.time) || "21:00")}" style="max-width:160px"></label>`
-      : `<p class="muted small" style="margin:0">Os lembretes precisam do app instalado no Android. No navegador e no iPhone, avisos agendados só funcionam com um servidor enviando a notificação, e o Marcador não tem servidor, justamente para seus dados ficarem só com você.</p>`}
+    ${isNative ? `<div class="field"><span>Lembrete de leitura</span>
+      <label class="toggle"><span><b>Me lembrar de ler</b><small>Um convite gentil no horário escolhido. Se você já leu no dia, ele não aparece.</small></span><input type="checkbox" id="rem-on" ${S.reminder && S.reminder.on ? "checked" : ""}><i aria-hidden="true"></i></label>
+      <label class="field" id="rem-time-wrap" ${S.reminder && S.reminder.on ? "" : "hidden"}><span>Horário</span><input class="input" type="time" id="rem-time" value="${esc((S.reminder && S.reminder.time) || "21:00")}" style="max-width:160px"></label>
     </div>
-    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">` : ""}
     <div class="field"><span>Backup na nuvem (GitHub)</span>
       <div class="cl-card" id="cl-box">${cloudBoxHTML()}</div>
       <div class="cl-slot"></div>
