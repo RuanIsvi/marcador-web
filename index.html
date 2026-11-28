@@ -432,12 +432,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .round-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--accent); display: grid; place-items: center; flex: none; }
 .round-btn svg { width: 20px; height: 20px; }
 .notes { display: flex; flex-direction: column; gap: 10px; }
-.note { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.note-card { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .note-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .note-top b { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
 .note-top b.auto { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--ink-soft); }
 .note-top time { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; flex: none; }
-.note p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: pre-line; overflow-wrap: anywhere; }
+.note-card p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: pre-line; overflow-wrap: anywhere; }
 .note-books { font-size: 13px; color: var(--accent); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--paper-deep); font-size: 14.5px; }
 .note-filter span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1066,12 +1066,18 @@ function imgToJpeg(img, maxW = 320) {
    Busca por ISBN (BrasilAPI, Google Livros, Open Library)
    ===================================================================== */
 const wait = ms => new Promise(r => setTimeout(r, ms));
+/* Chave do Google Livros do projeto Marcador. Ela é pública por natureza (fica no app) e está
+   travada no Google Cloud para funcionar só a partir de marcadorparaleitor.online, ruanisvi.github.io
+   e do app Android (https://localhost), e só na Books API. */
+const GB_KEY = "AIzaSyBSHoWNSqnGCRQd59t0IRmta7H_0CM4IzE";
+const gb = path => `https://www.googleapis.com/books/v1/${path}&key=${GB_KEY}`;
 function withTimeout(p, ms) { return Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]); }
 // a Open Library costuma ser lenta: ela ganha mais tempo para responder
 const slowHost = url => /openlibrary\.org/.test(url);
 async function httpJSON(url, ms) {
   ms = ms || (slowHost(url) ? 20000 : 10000);
-  const CH = Plug("CapacitorHttp");
+  // o Google precisa ver de onde vem o pedido (a trava da chave): vai pelo navegador, nunca pelo canal nativo
+  const CH = /googleapis\.com/.test(url) ? null : Plug("CapacitorHttp");
   if (CH) {
     const r = await withTimeout(CH.get({ url, responseType: "json", connectTimeout: ms - 1000, readTimeout: ms - 1000 }), ms);
     if (r.status < 200 || r.status >= 300) throw new Error("HTTP " + r.status);
@@ -1117,7 +1123,7 @@ async function lookupISBN(isbn) {
       pages: d.page_count || 0,
       covers: d.cover_url ? [d.cover_url] : []
     })),
-    httpJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`).then(d => {
+    httpJSON(gb(`volumes?q=isbn:${isbn}`)).then(d => {
       const v = d.items && d.items[0] && d.items[0].volumeInfo;
       if (!v) throw new Error("vazio");
       const t = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
@@ -1170,7 +1176,7 @@ const isISBN = v => { const c = cleanISBN(v); return (c.length === 10 || c.lengt
 async function searchBooks(q) {
   const enc = encodeURIComponent(q.trim());
   const [g, o] = await Promise.allSettled([
-    httpJSON(`https://www.googleapis.com/books/v1/volumes?q=${enc}&maxResults=20&printType=books`).then(d => (d.items || []).map(it => {
+    httpJSON(gb(`volumes?q=${enc}&maxResults=20&printType=books`)).then(d => (d.items || []).map(it => {
       const v = it.volumeInfo || {};
       const ids = v.industryIdentifiers || [];
       const isbn = (ids.find(i => i.type === "ISBN_13") || ids.find(i => i.type === "ISBN_10") || {}).identifier || "";
@@ -1946,7 +1952,7 @@ function gItem(it) {
 let discCalls = 0, discFails = 0;
 // uma busca no Google Livros por vez, com uma nova tentativa se falhar (o Google recusa muitas buscas juntas)
 async function gSearch(q, n = 20, pt = true) {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}${pt ? "&langRestrict=pt" : ""}&printType=books&maxResults=${n}`;
+  const url = gb(`volumes?q=${encodeURIComponent(q)}${pt ? "&langRestrict=pt" : ""}&printType=books&maxResults=${n}`);
   // se as 2 primeiras buscas falharam, o Google está recusando: não insiste
   if (discCalls >= 2 && discFails === discCalls) { discCalls++; discFails++; return []; }
   discCalls++;
@@ -2052,8 +2058,9 @@ async function discRecs(ks) {
   const pools = [];
   for (const a of authors) {
     const ln = lastName(a); if (!ln) continue;
-    const list = await olSearch(`author:${ln} language:por`, "readinglog");
-    pools.push(list.filter(it => fold(it.authors).includes(ln)));
+    const mine = it => fold(it.authors).includes(ln);
+    pools.push((await gSearch(`inauthor:${ln}`, 20, true)).filter(mine)); // Google: melhor para edições brasileiras
+    pools.push((await olSearch(`author:${ln} language:por`, "readinglog")).filter(mine));
   }
   return mix(pools, ks, 18);
 }
@@ -2486,7 +2493,7 @@ function noteBooksLine(n, skipId) {
 }
 function noteCard(n, skipId) {
   const hasTitle = !!(n.title || "").trim();
-  return `<button class="note" data-note="${n.id}">
+  return `<button class="note-card" data-note="${n.id}">
     <div class="note-top">${hasTitle ? `<b>${esc(n.title.trim())}</b><time>${fmtStamp(n.createdAt)}</time>` : `<b class="auto">${fmtStampTitle(n.createdAt)}</b>`}</div>
     ${n.text ? `<p>${esc(n.text)}</p>` : ""}
     ${noteBooksLine(n, skipId)}
@@ -3298,7 +3305,7 @@ function openPrivacy() {
       <section><h3>Busca de livros</h3>
         <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
       <section><h3>Descobrir</h3>
-        <p>Para as recomendações, o app pesquisa na Open Library (e, para séries, também no Google Livros) os <b>sobrenomes dos autores, os gêneros escolhidos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
+        <p>Para as recomendações, o app pesquisa no Google Livros e na Open Library os <b>sobrenomes dos autores, os gêneros escolhidos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
       <section><h3>Câmera</h3>
         <p>A câmera só é usada quando você toca em escanear o ISBN. A imagem é lida no próprio aparelho e não é gravada nem enviada: só o número do ISBN segue para a busca.</p></section>
       <section><h3>Compartilhar imagens</h3>
