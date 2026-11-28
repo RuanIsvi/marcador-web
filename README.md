@@ -34,7 +34,7 @@
 - **Status de leitura.** Não lido, desejo adquirir, lendo, lido, relendo ou abandonado.
 - **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
 - **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
-- **Descobrir.** Recomendações a partir da sua estante, o próximo volume das séries que você lê e livros em alta com edição em português. Gostou de um? Toque em "Quero ler".
+- **Descobrir.** Recomendações a partir da sua estante e o próximo volume das séries que você lê. Gostou de um? Toque em "Quero ler".
 - **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
 - **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
 - **Lembrete de leitura** (Android). Um convite gentil no horário que você escolher, só nos dias em que ainda não leu.

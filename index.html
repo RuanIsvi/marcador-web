@@ -784,6 +784,11 @@ function normalizeBook(b) {
   if (b.format === "kindle") { b.format = "digital"; b.unit = "pct"; }
   if (!FORMATS[b.format]) b.format = "fisico";
   if (!UNITS_OF[b.format].includes(b.unit)) b.unit = UNITS_OF[b.format][b.format === "digital" ? 1 : 0];
+  if (!("series" in b) && typeof parseSeries === "function") {
+    const ps = parseSeries(b.title);
+    b.series = (ps && ps.series) || "";
+    b.volume = (ps && ps.volume) || null;
+  }
   return b;
 }
 const normalizeAll = () => { (S.books || []).forEach(normalizeBook); };
@@ -1336,6 +1341,7 @@ function inlineConfirm(container, { text, yes = "Confirmar", no = "Cancelar", da
    ===================================================================== */
 function setTab(t) {
   tab = t;
+  if (t === "descobrir" && DISC.state === "error") DISC.state = "idle";
   $("#fab").classList.remove("away"); lastScrollY = 0;
   $$(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
   render();
@@ -1887,6 +1893,7 @@ function openUpdate(id) {
    Só autores, assuntos e séries vão nas buscas; nada que identifique o leitor.
    ===================================================================== */
 const DISC_TTL = 12 * 3600e3;
+const DISC_VER = 2; // muda quando a forma de recomendar muda, para não reaproveitar sugestões antigas
 let DISC = { state: "idle", data: null, at: 0, sig: "", added: new Set() };
 const normKey = (t, a) => (String(t || "").split(/[:(]/)[0] + "|" + String(a || "").split(",")[0]).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9|]/g, "");
 function shelfKeys() {
@@ -1917,7 +1924,38 @@ function gItem(it) {
     thumb, covers: thumb ? [thumb + "&fife=w480-h720", thumb] : []
   };
 }
-const gSearch = (q, n = 20) => httpJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&langRestrict=pt&printType=books&maxResults=${n}`).then(d => (d.items || []).map(gItem).filter(x => x.title));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let discCalls = 0, discFails = 0;
+// uma busca no Google Livros por vez, com uma nova tentativa se falhar (o Google recusa muitas buscas juntas)
+async function gSearch(q, n = 20, pt = true) {
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}${pt ? "&langRestrict=pt" : ""}&printType=books&maxResults=${n}`;
+  // se as 2 primeiras buscas falharam, o Google está recusando: não insiste
+  if (discCalls >= 2 && discFails === discCalls) { discCalls++; discFails++; return []; }
+  discCalls++;
+  for (let t = 0; t < 2; t++) {
+    try {
+      await wait(t ? 1500 : 250);
+      const d = await httpJSON(url);
+      return (d.items || []).map(gItem).filter(x => x.title);
+    } catch (e) { /* tenta de novo */ }
+  }
+  discFails++;
+  return [];
+}
+const fold = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+// sobrenome do autor: mais tolerante a "F.T." x "F. T." e a nomes traduzidos (Jules x Júlio Verne)
+const lastName = a => { const w = fold(firstAuthor(a)).replace(/[^a-z\s-]/g, " ").split(/\s+/).filter(x => x.length > 2); return w[w.length - 1] || ""; };
+// livros do autor: primeiro em português; se vier pouco, em qualquer idioma (português na frente)
+async function byAuthor(a) {
+  const ln = lastName(a); if (!ln) return [];
+  const mine = it => fold(it.authors).includes(ln);
+  let list = (await gSearch(`inauthor:${ln}`, 20, true)).filter(mine);
+  if (list.length < 3) {
+    const any = (await gSearch(`inauthor:${ln}`, 20, false)).filter(mine);
+    list = list.concat(any.sort((x, y) => (/^pt/.test(y.lang) ? 1 : 0) - (/^pt/.test(x.lang) ? 1 : 0)));
+  }
+  return list;
+}
 // completa os assuntos (categorias) de alguns livros da estante, uma vez só por livro
 async function enrichCategories() {
   const todo = S.books.filter(b => b.isbn && !b.categories && b.status !== "abandonado").slice(0, 6);
@@ -1930,7 +1968,7 @@ async function enrichCategories() {
   save();
 }
 function topSeeds() {
-  const w = { lido: 3, lendo: 3, relendo: 3, nao_lido: 1, desejo: 1 };
+  const w = { lido: 3, lendo: 3, relendo: 3, nao_lido: 1 }; // "desejo adquirir" não muda as sugestões (evita refazer buscas a cada "Quero ler")
   const authors = new Map(), cats = new Map();
   for (const b of S.books) {
     const k = w[b.status] || 0; if (!k) continue;
@@ -1943,22 +1981,21 @@ function topSeeds() {
 async function discRecs(ks) {
   const { authors, cats } = topSeeds();
   if (!authors.length) return [];
-  const lists = await Promise.allSettled([
-    ...authors.map(a => gSearch(`inauthor:"${a}"`, 15)),
-    ...cats.map(c => gSearch(`subject:"${c}"`, 20))
-  ]);
-  const pools = lists.map(r => r.status === "fulfilled" ? r.value : []);
+  const pools = [];
+  for (const a of authors) pools.push(await byAuthor(a));
+  for (const c of cats) pools.push(await gSearch(`subject:"${c}"`, 20, true));
   const seen = new Set(), out = [];
   // intercala: um de cada busca por vez, para misturar autores e assuntos
   for (let i = 0; i < 20 && out.length < 18; i++) {
     for (const pool of pools) {
-      const it = pool[i]; if (!it || !it.thumb) continue;
+      const it = pool[i]; if (!it) continue;
       const k = normKey(it.title, it.authors);
       if (seen.has(k) || onShelf(it, ks)) continue;
       seen.add(k); out.push(it);
     }
   }
-  return out;
+  // com capa primeiro
+  return out.sort((x, y) => (y.thumb ? 1 : 0) - (x.thumb ? 1 : 0));
 }
 async function discNext(ks) {
   // próximo volume das séries que você leu ou está lendo
@@ -1970,53 +2007,40 @@ async function discNext(ks) {
   }
   const owned = new Set(S.books.filter(b => b.series && b.volume).map(b => b.series.toLowerCase() + "#" + b.volume));
   const targets = [...bySeries.values()].filter(b => !owned.has(b.series.toLowerCase() + "#" + (b.volume + 1))).slice(0, 4);
-  const res = await Promise.allSettled(targets.map(async b => {
-    const want = b.volume + 1, words = b.series.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/).filter(w => w.length > 3);
-    const list = await gSearch(`"${b.series}" ${firstAuthor(b.authors) ? `inauthor:"${firstAuthor(b.authors)}"` : ""}`, 20);
-    const hit = list.find(it => it.volume === want && !onShelf(it, ks) && words.every(w => it.title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(w)));
-    return hit ? { ...hit, series: hit.series || b.series, from: b.title } : null;
-  }));
-  return res.map(r => r.status === "fulfilled" ? r.value : null).filter(Boolean);
-}
-async function discTrend(ks) {
-  const F = "fields=key,title,author_name,cover_i,isbn,first_publish_year,number_of_pages_median,language&limit=30";
-  const tries = [`q=language:por&sort=trending&${F}`, `q=language:por&sort=readinglog&${F}`];
-  let best = [];
-  for (const q of tries) {
-    try {
-      const d = await httpJSON(`https://openlibrary.org/search.json?${q}`);
-      const out = (d.docs || []).filter(v => v.cover_i && v.title).map(v => {
-        const isbn = cleanISBN((v.isbn || []).find(x => /^97[89]65|^97[89]85/.test(x)) || (v.isbn || []).find(x => x.length === 13) || "");
-        const ps = parseSeries(v.title);
-        return {
-          title: v.title, authors: (v.author_name || []).slice(0, 2).join(", "), year: v.first_publish_year ? String(v.first_publish_year) : "",
-          pages: v.number_of_pages_median || 0, isbn, series: ps && ps.series || "", volume: ps && ps.volume || 0,
-          thumb: `https://covers.openlibrary.org/b/id/${v.cover_i}-M.jpg`, covers: [`https://covers.openlibrary.org/b/id/${v.cover_i}-L.jpg`], desc: "", cats: []
-        };
-      }).filter(it => !onShelf(it, ks)).slice(0, 18);
-      if (out.length >= 6) return out;
-      if (out.length > best.length) best = out;
-    } catch (e) { /* tenta a próxima ordem */ }
+  const out = [];
+  for (const b of targets) {
+    const want = b.volume + 1, words = fold(b.series).split(/\s+/).filter(w => w.length > 3);
+    const ln = lastName(b.authors);
+    const q = `${b.series}${ln ? ` inauthor:${ln}` : ""}`;
+    const ok = it => it.volume === want && !onShelf(it, ks) && words.every(w => fold(it.title).includes(w));
+    let hit = (await gSearch(q, 20, true)).find(ok);
+    if (!hit) hit = (await gSearch(q, 20, false)).find(ok);
+    if (hit) out.push({ ...hit, series: hit.series || b.series, from: b.title });
   }
-  return best;
+  return out;
 }
 async function discLoad(force) {
   if (DISC.state === "loading") return;
+  if (!force && DISC.state === "error") return; // depois de um erro, só tenta de novo quando a pessoa pede
   const sig = discSig();
   if (!force && DISC.data && Date.now() - DISC.at < DISC_TTL && DISC.sig === sig) return;
   if (!force && !DISC.data) {
     const cached = await kvGet("discover").catch(() => null);
-    if (cached && cached.data && Date.now() - cached.at < DISC_TTL && cached.sig === sig) { DISC = { ...DISC, ...cached, state: "ok" }; if (tab === "descobrir") render(); return; }
+    if (cached && cached.v === DISC_VER && cached.data && Date.now() - cached.at < DISC_TTL && cached.sig === sig) { DISC = { ...DISC, ...cached, state: "ok" }; if (tab === "descobrir") render(); return; }
   }
   DISC.state = "loading"; if (tab === "descobrir") $("#view").innerHTML = viewDescobrir();
   try {
     await enrichCategories().catch(() => {});
     const ks = shelfKeys();
-    const [recs, next, trend] = await Promise.all([discRecs(ks).catch(() => []), discNext(ks).catch(() => []), discTrend(ks).catch(() => [])]);
-    if (!recs.length && !next.length && !trend.length && !navigator.onLine) throw new Error("offline");
-    DISC.data = { recs, next, trend }; DISC.at = Date.now(); DISC.sig = discSig(); DISC.state = "ok";
-    kvPut("discover", { data: DISC.data, at: DISC.at, sig: DISC.sig }).catch(() => {});
+    discCalls = 0; discFails = 0;
+    const next = await discNext(ks).catch(() => []);
+    const recs = await discRecs(ks).catch(() => []);
+    const blocked = discCalls > 0 && discFails === discCalls;
+    if (!recs.length && !next.length && (blocked || !navigator.onLine)) throw new Error(blocked ? "google" : "offline");
+    DISC.data = { recs, next }; DISC.at = Date.now(); DISC.sig = discSig(); DISC.state = "ok";
+    kvPut("discover", { v: DISC_VER, data: DISC.data, at: DISC.at, sig: DISC.sig }).catch(() => {});
   } catch (e) {
+    DISC.err = e && e.message;
     DISC.state = DISC.data ? "ok" : "error";
     if (DISC.data) toast("Sem conexão: mostrando as últimas sugestões");
   }
@@ -2042,8 +2066,10 @@ function discSection(title, note, list, sec, ks) {
 function viewDescobrir() {
   const head = `<section class="disc-intro"><span class="eyebrow">Descobrir</span><h1>Sua próxima leitura</h1><p>Sugestões a partir dos livros da sua estante.${DISC.data ? ` <button class="link" data-disc-refresh>Atualizar</button>` : ""}</p></section>`;
   const skel = t => `<section><div class="sec-head"><h2>${t}</h2></div><div class="disc-row">${'<span class="disc-skel"></span>'.repeat(4)}</div></section>`;
-  if (DISC.state === "loading" && !DISC.data) return head + skel("Recomendados para você") + skel("Em alta");
-  if (DISC.state === "error" && !DISC.data) return head + `<div class="empty"><h3>Sem conexão</h3><p>As sugestões vêm da internet. Confira a conexão e tente de novo.</p><button class="btn btn-primary" data-disc-refresh>Tentar de novo</button></div>`;
+  if (DISC.state === "loading" && !DISC.data) return head + skel("Recomendados para você") + skel("Próximo da série");
+  if (DISC.state === "error" && !DISC.data) return head + (DISC.err === "google"
+    ? `<div class="empty"><h3>O Google Livros não respondeu</h3><p>Ele limita quantas buscas podem ser feitas em pouco tempo. Espere alguns minutos e tente de novo.</p><button class="btn btn-primary" data-disc-refresh>Tentar de novo</button></div>`
+    : `<div class="empty"><h3>Sem conexão</h3><p>As sugestões vêm da internet. Confira a conexão e tente de novo.</p><button class="btn btn-primary" data-disc-refresh>Tentar de novo</button></div>`);
   if (!DISC.data) return head + skel("Recomendados para você");
   const ks = shelfKeys(), d = DISC.data;
   const noSeeds = !topSeeds().authors.length;
@@ -2051,8 +2077,7 @@ function viewDescobrir() {
     + (noSeeds ? `<div class="empty" style="padding:18px"><h3>Comece pela estante</h3><p>Adicione alguns livros e as recomendações aparecem aqui, com base nos autores e assuntos que você lê.</p></div>` : "")
     + discSection("Próximo da série", "Continuações das séries que você está lendo ou já leu.", d.next, "next", ks)
     + discSection("Recomendados para você", "Pelos autores e assuntos da sua estante, em português.", d.recs, "recs", ks)
-    + (!noSeeds && !d.recs.length ? `<p class="muted small" style="margin:0">Ainda não encontrei recomendações para a sua estante. Tente atualizar mais tarde.</p>` : "")
-    + discSection("Em alta no mundo", "Livros populares na Open Library que têm edição em português. Alguns títulos aparecem no idioma original.", d.trend, "trend", ks)
+    + (!noSeeds && !(d.recs || []).length ? `<p class="muted small" style="margin:0">Ainda não encontrei recomendações para a sua estante. Tente atualizar mais tarde.</p>` : "")
     + (DISC.state === "loading" ? `<p class="muted small" style="text-align:center">Atualizando…</p>` : "");
 }
 const discGet = ref => { const [sec, i] = String(ref).split(":"); return DISC.data && DISC.data[sec] && DISC.data[sec][Number(i)]; };
@@ -3128,7 +3153,7 @@ function openPrivacy() {
       <section><h3>Busca de livros</h3>
         <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
       <section><h3>Descobrir</h3>
-        <p>Para as recomendações, o app pesquisa no Google Livros e na Open Library os <b>nomes dos autores, os assuntos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
+        <p>Para as recomendações, o app pesquisa no Google Livros os <b>sobrenomes dos autores, os assuntos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
       <section><h3>Câmera</h3>
         <p>A câmera só é usada quando você toca em escanear o ISBN. A imagem é lida no próprio aparelho e não é gravada nem enviada: só o número do ISBN segue para a busca.</p></section>
       <section><h3>Compartilhar imagens</h3>
