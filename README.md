@@ -114,5 +114,5 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <br>
 
 <p align="center">
-  <sub>Feito por <a href="https://github.com/ruanisvi">Lucas Santos</a> · 2026</sub>
+  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Isvi</a> · 2026</sub>
 </p>
