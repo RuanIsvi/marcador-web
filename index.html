@@ -153,7 +153,7 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .tabbar { background: var(--card); }
 }
-.tabbar-in { height: var(--nav-h); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px; gap: 4px; }
+.tabbar-in { height: var(--nav-h); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; gap: 4px; }
 .tab {
   position: relative; isolation: isolate;
   border: 0; background: none; border-radius: 18px;
@@ -250,6 +250,7 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .st-relendo { color: var(--blue); background: var(--blue-soft); }
 .st-lido { color: var(--lido-ink); background: var(--gold-soft); }
 .st-nao_lido { color: var(--ink-soft); background: var(--paper-deep); }
+.st-desejo { color: var(--accent); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 .fmt-fisico { color: var(--ink-soft); background: var(--paper-deep); }
 .fmt-digital { color: var(--blue); background: var(--blue-soft); }
 .fmt-audio { color: var(--lido-ink); background: var(--gold-soft); }
@@ -394,6 +395,28 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .x-btn { border: 0; background: none; color: var(--ink-soft); width: 36px; height: 36px; border-radius: 50%; font-size: 20px; line-height: 1; flex: none; }
 .share-src { display: flex; flex-direction: column; gap: 8px; }
 
+/* ---------- Descobrir ---------- */
+.disc-intro h1 { font-size: clamp(28px, 8vw, 36px); }
+.disc-intro p { margin: 6px 0 0; color: var(--ink-soft); }
+.disc-row { display: grid; grid-auto-flow: column; grid-auto-columns: 132px; gap: 14px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.disc-row::-webkit-scrollbar { display: none; }
+.disc-card { display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; min-width: 0; }
+.disc-card .open { border: 0; padding: 0; background: none; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.disc-card img, .disc-card .ph { width: 132px; aspect-ratio: 2 / 3; height: auto; border-radius: 6px 10px 10px 6px; object-fit: cover; background: var(--paper-deep); box-shadow: 0 4px 12px rgba(var(--shadow), .18); }
+.disc-card b { font-family: var(--display); font-size: 15px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.disc-card span, .disc-card small { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disc-card .want { margin-top: auto; min-height: 36px; border-radius: 18px; border: 1px solid var(--accent); background: none; color: var(--accent); font-weight: 600; font-size: 14px; }
+.disc-card .want[disabled] { border-color: var(--line); color: var(--ink-soft); }
+.disc-skel { width: 132px; aspect-ratio: 2 / 3; border-radius: 8px; background: linear-gradient(100deg, var(--paper-deep) 30%, var(--card) 50%, var(--paper-deep) 70%); background-size: 300% 100%; animation: skel 1.4s linear infinite; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .disc-skel { animation: none; } }
+.disc-note { font-size: 13px; color: var(--ink-soft); margin: -6px 0 10px; }
+.disc-detail { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: start; }
+.disc-detail img, .disc-detail .ph { width: 110px; aspect-ratio: 2 / 3; border-radius: 6px 10px 10px 6px; object-fit: cover; background: var(--paper-deep); }
+.disc-detail h2 { font-size: 22px; }
+.disc-meta { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink-soft); min-width: 0; }
+.disc-desc { font-size: 15px; line-height: 1.55; color: var(--ink); max-height: 220px; overflow-y: auto; white-space: pre-line; }
+
 /* ---------- Anotações ---------- */
 .round-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--accent); display: grid; place-items: center; flex: none; }
 .round-btn svg { width: 20px; height: 20px; }
@@ -481,6 +504,15 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 }
 
 /* ---------- Modo foco ---------- */
+/* fundo do modo foco: a capa desfocada, com um véu na cor do tema para o tempo ficar sempre legível */
+.fx-bg { position: fixed; inset: -60px; z-index: 0; pointer-events: none; background-size: cover; background-position: center;
+  filter: blur(32px) saturate(1.15); transform: scale(1.08); opacity: 0; transition: opacity .7s ease; }
+.fx-bg.on { opacity: 1; }
+.fx-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--paper) 72%, transparent); }
+:root[data-theme="dark"] .fx-veil { background: color-mix(in srgb, var(--paper) 66%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fx-veil { background: color-mix(in srgb, var(--paper) 66%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .fx-bg { transition: none; } }
+.focus { position: relative; z-index: 1; }
 .focus { min-height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;
   padding: calc(var(--sat) + 8px) max(20px, calc(var(--sar) + 20px)) calc(var(--sab) + 28px) max(20px, calc(var(--sal) + 20px)); }
 .focus-top { display: flex; align-items: center; justify-content: space-between; }
@@ -596,6 +628,7 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 
 <nav class="tabbar" aria-label="Seções">
   <div class="tabbar-in">
+    <button class="tab" data-tab="descobrir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z"/></svg>Descobrir</button>
     <button class="tab" data-tab="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>Hoje</button>
     <button class="tab" data-tab="estante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8.5" y="6" width="4" height="14" rx="1"/><path d="m14.5 7.2 3.8-1 3.4 13-3.8 1z"/></svg>Estante</button>
     <button class="tab" data-tab="desempenho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Desempenho</button>
@@ -638,12 +671,14 @@ const Plug = name => (isNative && Capacitor.Plugins && Capacitor.Plugins[name]) 
 
 const STATUS = {
   nao_lido: "Não lido",
+  desejo: "Desejo adquirir",
   lendo: "Lendo",
   lido: "Lido",
   relendo: "Relendo",
   abandonado: "Abandonado"
 };
-const STATUS_ORDER = ["lendo", "relendo", "nao_lido", "lido", "abandonado"];
+const STATUS_ORDER = ["lendo", "relendo", "nao_lido", "desejo", "lido", "abandonado"];
+const notStarted = st => st === "nao_lido" || st === "desejo";
 
 let toastTimer;
 function toast(msg) {
@@ -821,7 +856,7 @@ function setProgress(book, value) {
   const delta = v - (book.progress || 0);
   if (delta !== 0) addLog(book, delta);
   book.progress = v;
-  if (book.status === "nao_lido" || book.status === "abandonado") {
+  if (notStarted(book.status) || book.status === "abandonado") {
     book.status = "lendo";
     if (!book.startedAt) book.startedAt = today();
   }
@@ -850,7 +885,7 @@ function setStatus(book, st, opts = {}) {
     book.startedAt = today();
   } else if (st === "lendo") {
     if (prev === "lido") { book.reads = readsOf(book); book.progress = 0; book.startedAt = today(); }
-    if (!book.startedAt || prev === "nao_lido") book.startedAt = today();
+    if (!book.startedAt || notStarted(prev)) book.startedAt = today();
   }
   book.status = st;
   book.updatedAt = Date.now();
@@ -880,7 +915,7 @@ function setReadStart(b, end, start) {
 const daysBetween = (a, z) => Math.round((parseISO(z) - parseISO(a)) / 864e5) + 1;
 function readingSpan(b) {
   // retorna texto curto para a leitura atual ou a última concluída
-  if (b.status === "nao_lido") return "";
+  if (notStarted(b.status)) return "";
   if (b.status === "lido") {
     const last = readsOf(b).pop();
     return last && last.start ? `Leitura em ${plural(daysBetween(last.start, last.end), "dia", "dias")}` : "";
@@ -1068,6 +1103,7 @@ async function lookupISBN(isbn) {
         title: [v.title, v.subtitle].filter(Boolean).join(": "),
         authors: (v.authors || []).join(", "),
         pages: v.pageCount || 0,
+        cats: v.categories || [], volNum: Number(v.seriesInfo && v.seriesInfo.bookDisplayNumber) || 0,
         covers: t ? [t.replace(/^http:/, "https:").replace("&edge=curl", "") + "&fife=w480-h720"] : []
       };
     }),
@@ -1091,9 +1127,23 @@ async function lookupISBN(isbn) {
   const pick = k => (ok.find(v => v[k]) || {})[k] || "";
   const covers = ok.flatMap(v => v.covers);
   covers.push(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
-  return { title: pick("title"), authors: pick("authors"), pages: Number(pick("pages")) || 0, covers };
+  return { title: pick("title"), authors: pick("authors"), pages: Number(pick("pages")) || 0, covers, cats: pick("cats") || [], volNum: Number(pick("volNum")) || 0 };
 }
 // busca por título ou autor no Google Livros e na Open Library
+// série e volume a partir do título: "… (Ciclo Nessântico - Livro Um)", "Duna, vol. 2", "Book 3"…
+const NUM_WORDS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+function parseSeries(text) {
+  const t = String(text || "");
+  const m = t.match(/(?:^|[(\[:,–-])\s*([^()\[\]:,–-]{2,60}?)?\s*[,–-]?\s*\b(?:livro|vol\.?|volume|book|tomo|parte|#)\s*(\d{1,2}|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|one|two|three|four|five|six|seven|eight|nine|ten)\b/i);
+  if (!m) return null;
+  const n = /^\d+$/.test(m[2]) ? Number(m[2]) : NUM_WORDS[m[2].toLowerCase()];
+  const name = (m[1] || "").replace(/^(?:s[ée]rie|saga|ciclo de|cole[cç][aã]o)\s+/i, "").trim();
+  if (!n) return null;
+  // "A Seleção (Vol. 1)": o nome da série é o que vem antes do parêntese
+  const before = /^[(\[]/.test(m[0].trim()) && name.length < 2 ? t.slice(0, m.index).split(":")[0].trim() : "";
+  return { series: name.length >= 2 ? (m[1] || "").trim() : before, volume: n };
+}
+const seriesLabel = b => [b.series, b.volume ? `volume ${b.volume}` : ""].filter(Boolean).join(" · ");
 const isISBN = v => { const c = cleanISBN(v); return (c.length === 10 || c.length === 13) && /^\d{9}[\dX]$|^\d{13}$/.test(c); };
 async function searchBooks(q) {
   const enc = encodeURIComponent(q.trim());
@@ -1107,6 +1157,7 @@ async function searchBooks(q) {
       return {
         title: [v.title, v.subtitle].filter(Boolean).join(": "), authors: (v.authors || []).join(", "),
         year: (v.publishedDate || "").slice(0, 4), pages: v.pageCount || 0, isbn: cleanISBN(isbn), lang: v.language || "",
+        cats: v.categories || [], volNum: Number(v.seriesInfo && v.seriesInfo.bookDisplayNumber) || 0, desc: v.description || "",
         thumb, covers: thumb ? [thumb + "&fife=w480-h720", thumb] : [], src: "Google Livros"
       };
     })),
@@ -1294,6 +1345,7 @@ function render() {
   const v = $("#view");
   if (tab === "hoje") { v.innerHTML = viewHoje(); if (S.focus) tickBanner(); }
   else if (tab === "estante") v.innerHTML = viewEstante();
+  else if (tab === "descobrir") { v.innerHTML = viewDescobrir(); discLoad(); }
   else v.innerHTML = viewDesempenho();
 }
 
@@ -1632,13 +1684,14 @@ function openBook(id) {
         <div class="meta">
           ${b.authors ? `<span>${esc(b.authors)}</span>` : ""}
           <span style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0">${fmtTag(b)}${fmtOf(b) !== "fisico" ? `<span class="pill unit-tag">por ${UNITS[unitOf(b)].toLowerCase()}</span>` : ""}</span>
+          ${b.series || b.volume ? `<span>${esc(seriesLabel(b))}</span>` : ""}
           ${!isAudio(b) && b.pages ? `<span class="num">${fmtN(b.pages)} páginas</span>` : ""}${isAudio(b) && b.chapters ? `<span class="num">${fmtN(b.chapters)} capítulos</span>` : ""}
           ${b.isbn ? `<span class="num">ISBN ${esc(b.isbn)}</span>` : ""}
         </div>
       </div>
     </div>
     <div class="field"><span>Status</span>
-      <div class="status-grid" role="group">${["nao_lido", "lendo", "lido", "relendo", "abandonado"].map(k => `<button data-st="${k}" aria-pressed="${b.status === k}">${STATUS[k]}</button>`).join("")}</div>
+      <div class="status-grid" role="group">${["nao_lido", "desejo", "lendo", "lido", "relendo", "abandonado"].map(k => `<button data-st="${k}" aria-pressed="${b.status === k}">${STATUS[k]}</button>`).join("")}</div>
     </div>
     <div class="field">
       <span>Progresso</span>
@@ -1646,7 +1699,7 @@ function openBook(id) {
       <div class="bar"><i style="width:${pct(b)}%"></i></div>
       <div class="btn-row" style="margin-top:6px"><button class="btn btn-primary" data-update="${b.id}">Atualizar ${unitBtn(b)}</button><button class="btn btn-soft" data-focus="${b.id}">Modo foco</button></div>
     </div>
-    ${b.status !== "nao_lido" ? `<div class="field"><span>Leitura</span><div class="log">
+    ${!notStarted(b.status) ? `<div class="field"><span>Leitura</span><div class="log">
       <div><span>Início</span><span style="display:flex;gap:12px;align-items:baseline"><span class="num">${b.startedAt || (b.status === "lido" && (readsOf(b).pop() || {}).start) ? fmtDate(b.status === "lido" ? (readsOf(b).pop() || {}).start || b.startedAt : b.startedAt) : `<span class="muted">indeterminado</span>`}</span><button class="link" data-editstart>${(b.status === "lido" ? (readsOf(b).pop() || {}).start : b.startedAt) ? "Alterar" : "Definir"}</button></span></div>
       ${readingSpan(b) ? `<div><span>Duração</span><span class="num">${readingSpan(b)}</span></div>` : ""}
     </div><div class="start-slot"></div></div>` : ""}
@@ -1828,6 +1881,217 @@ function openUpdate(id) {
   });
 }
 
+
+/* =====================================================================
+   Descobrir: recomendações a partir da estante (Google Livros e Open Library)
+   Só autores, assuntos e séries vão nas buscas; nada que identifique o leitor.
+   ===================================================================== */
+const DISC_TTL = 12 * 3600e3;
+let DISC = { state: "idle", data: null, at: 0, sig: "", added: new Set() };
+const normKey = (t, a) => (String(t || "").split(/[:(]/)[0] + "|" + String(a || "").split(",")[0]).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9|]/g, "");
+function shelfKeys() {
+  const ks = new Set();
+  for (const b of S.books) { ks.add(normKey(b.title, b.authors)); if (b.isbn) ks.add("isbn:" + cleanISBN(b.isbn)); }
+  return ks;
+}
+const onShelf = (it, ks = shelfKeys()) => ks.has(normKey(it.title, it.authors)) || (it.isbn && ks.has("isbn:" + it.isbn));
+// as sugestões só são refeitas quando mudam os autores, assuntos ou séries que servem de base
+function discSig() {
+  const sd = topSeeds();
+  const ser = S.books.filter(b => b.series && b.volume && ["lido", "lendo", "relendo"].includes(b.status)).map(b => b.series + b.volume).sort();
+  return JSON.stringify([sd.authors, sd.cats, ser]);
+}
+const firstAuthor = a => String(a || "").split(",")[0].trim();
+function gItem(it) {
+  const v = it.volumeInfo || {};
+  const ids = v.industryIdentifiers || [];
+  const isbn = cleanISBN((ids.find(i => i.type === "ISBN_13") || ids.find(i => i.type === "ISBN_10") || {}).identifier || "");
+  const t = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+  const thumb = t ? t.replace(/^http:/, "https:").replace("&edge=curl", "") : "";
+  const title = [v.title, v.subtitle].filter(Boolean).join(": ");
+  const ps = parseSeries(title);
+  return {
+    title, authors: (v.authors || []).join(", "), year: (v.publishedDate || "").slice(0, 4), pages: v.pageCount || 0, isbn,
+    cats: v.categories || [], desc: v.description || "", lang: v.language || "",
+    series: ps && ps.series || "", volume: (ps && ps.volume) || Number(v.seriesInfo && v.seriesInfo.bookDisplayNumber) || 0,
+    thumb, covers: thumb ? [thumb + "&fife=w480-h720", thumb] : []
+  };
+}
+const gSearch = (q, n = 20) => httpJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&langRestrict=pt&printType=books&maxResults=${n}`).then(d => (d.items || []).map(gItem).filter(x => x.title));
+// completa os assuntos (categorias) de alguns livros da estante, uma vez só por livro
+async function enrichCategories() {
+  const todo = S.books.filter(b => b.isbn && !b.categories && b.status !== "abandonado").slice(0, 6);
+  if (!todo.length) return;
+  await Promise.allSettled(todo.map(async b => {
+    const d = await httpJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanISBN(b.isbn)}`);
+    const v = d.items && d.items[0] && d.items[0].volumeInfo;
+    b.categories = (v && v.categories) || [];
+  }));
+  save();
+}
+function topSeeds() {
+  const w = { lido: 3, lendo: 3, relendo: 3, nao_lido: 1, desejo: 1 };
+  const authors = new Map(), cats = new Map();
+  for (const b of S.books) {
+    const k = w[b.status] || 0; if (!k) continue;
+    const a = firstAuthor(b.authors); if (a) authors.set(a, (authors.get(a) || 0) + k);
+    for (const c of (b.categories || [])) { const cc = c.split("/")[0].trim(); if (cc && !/^general$/i.test(cc)) cats.set(cc, (cats.get(cc) || 0) + k); }
+  }
+  const top = m => [...m.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+  return { authors: top(authors).slice(0, 3), cats: top(cats).slice(0, 2) };
+}
+async function discRecs(ks) {
+  const { authors, cats } = topSeeds();
+  if (!authors.length) return [];
+  const lists = await Promise.allSettled([
+    ...authors.map(a => gSearch(`inauthor:"${a}"`, 15)),
+    ...cats.map(c => gSearch(`subject:"${c}"`, 20))
+  ]);
+  const pools = lists.map(r => r.status === "fulfilled" ? r.value : []);
+  const seen = new Set(), out = [];
+  // intercala: um de cada busca por vez, para misturar autores e assuntos
+  for (let i = 0; i < 20 && out.length < 18; i++) {
+    for (const pool of pools) {
+      const it = pool[i]; if (!it || !it.thumb) continue;
+      const k = normKey(it.title, it.authors);
+      if (seen.has(k) || onShelf(it, ks)) continue;
+      seen.add(k); out.push(it);
+    }
+  }
+  return out;
+}
+async function discNext(ks) {
+  // próximo volume das séries que você leu ou está lendo
+  const bySeries = new Map();
+  for (const b of S.books) {
+    if (!b.series || !b.volume || !["lido", "lendo", "relendo"].includes(b.status)) continue;
+    const cur = bySeries.get(b.series.toLowerCase());
+    if (!cur || b.volume > cur.volume) bySeries.set(b.series.toLowerCase(), b);
+  }
+  const owned = new Set(S.books.filter(b => b.series && b.volume).map(b => b.series.toLowerCase() + "#" + b.volume));
+  const targets = [...bySeries.values()].filter(b => !owned.has(b.series.toLowerCase() + "#" + (b.volume + 1))).slice(0, 4);
+  const res = await Promise.allSettled(targets.map(async b => {
+    const want = b.volume + 1, words = b.series.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/).filter(w => w.length > 3);
+    const list = await gSearch(`"${b.series}" ${firstAuthor(b.authors) ? `inauthor:"${firstAuthor(b.authors)}"` : ""}`, 20);
+    const hit = list.find(it => it.volume === want && !onShelf(it, ks) && words.every(w => it.title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(w)));
+    return hit ? { ...hit, series: hit.series || b.series, from: b.title } : null;
+  }));
+  return res.map(r => r.status === "fulfilled" ? r.value : null).filter(Boolean);
+}
+async function discTrend(ks) {
+  const F = "fields=key,title,author_name,cover_i,isbn,first_publish_year,number_of_pages_median,language&limit=30";
+  const tries = [`q=language:por&sort=trending&${F}`, `q=language:por&sort=readinglog&${F}`];
+  let best = [];
+  for (const q of tries) {
+    try {
+      const d = await httpJSON(`https://openlibrary.org/search.json?${q}`);
+      const out = (d.docs || []).filter(v => v.cover_i && v.title).map(v => {
+        const isbn = cleanISBN((v.isbn || []).find(x => /^97[89]65|^97[89]85/.test(x)) || (v.isbn || []).find(x => x.length === 13) || "");
+        const ps = parseSeries(v.title);
+        return {
+          title: v.title, authors: (v.author_name || []).slice(0, 2).join(", "), year: v.first_publish_year ? String(v.first_publish_year) : "",
+          pages: v.number_of_pages_median || 0, isbn, series: ps && ps.series || "", volume: ps && ps.volume || 0,
+          thumb: `https://covers.openlibrary.org/b/id/${v.cover_i}-M.jpg`, covers: [`https://covers.openlibrary.org/b/id/${v.cover_i}-L.jpg`], desc: "", cats: []
+        };
+      }).filter(it => !onShelf(it, ks)).slice(0, 18);
+      if (out.length >= 6) return out;
+      if (out.length > best.length) best = out;
+    } catch (e) { /* tenta a próxima ordem */ }
+  }
+  return best;
+}
+async function discLoad(force) {
+  if (DISC.state === "loading") return;
+  const sig = discSig();
+  if (!force && DISC.data && Date.now() - DISC.at < DISC_TTL && DISC.sig === sig) return;
+  if (!force && !DISC.data) {
+    const cached = await kvGet("discover").catch(() => null);
+    if (cached && cached.data && Date.now() - cached.at < DISC_TTL && cached.sig === sig) { DISC = { ...DISC, ...cached, state: "ok" }; if (tab === "descobrir") render(); return; }
+  }
+  DISC.state = "loading"; if (tab === "descobrir") $("#view").innerHTML = viewDescobrir();
+  try {
+    await enrichCategories().catch(() => {});
+    const ks = shelfKeys();
+    const [recs, next, trend] = await Promise.all([discRecs(ks).catch(() => []), discNext(ks).catch(() => []), discTrend(ks).catch(() => [])]);
+    if (!recs.length && !next.length && !trend.length && !navigator.onLine) throw new Error("offline");
+    DISC.data = { recs, next, trend }; DISC.at = Date.now(); DISC.sig = discSig(); DISC.state = "ok";
+    kvPut("discover", { data: DISC.data, at: DISC.at, sig: DISC.sig }).catch(() => {});
+  } catch (e) {
+    DISC.state = DISC.data ? "ok" : "error";
+    if (DISC.data) toast("Sem conexão: mostrando as últimas sugestões");
+  }
+  if (tab === "descobrir") { const y = window.scrollY; render(); window.scrollTo(0, y); }
+}
+function discCard(it, sec, i, ks) {
+  const has = onShelf(it, ks);
+  const sub = it.series ? `${it.series}${it.volume ? ` · vol. ${it.volume}` : ""}` : (it.volume ? `volume ${it.volume}` : it.year);
+  return `<div class="disc-card">
+    <button class="open" data-disc="${sec}:${i}" aria-label="Ver ${esc(it.title)}">
+      ${it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : `<span class="ph"></span>`}
+      <b>${esc(it.title)}</b>
+      <span>${esc(it.authors || "Autor desconhecido")}</span>
+      ${sub ? `<small>${esc(sub)}</small>` : ""}
+    </button>
+    <button class="want" data-want="${sec}:${i}" ${has ? "disabled" : ""}>${has ? "Na estante ✓" : "Quero ler"}</button>
+  </div>`;
+}
+function discSection(title, note, list, sec, ks) {
+  if (!list || !list.length) return "";
+  return `<section><div class="sec-head"><h2>${title}</h2></div>${note ? `<p class="disc-note">${note}</p>` : ""}<div class="disc-row">${list.map((it, i) => discCard(it, sec, i, ks)).join("")}</div></section>`;
+}
+function viewDescobrir() {
+  const head = `<section class="disc-intro"><span class="eyebrow">Descobrir</span><h1>Sua próxima leitura</h1><p>Sugestões a partir dos livros da sua estante.${DISC.data ? ` <button class="link" data-disc-refresh>Atualizar</button>` : ""}</p></section>`;
+  const skel = t => `<section><div class="sec-head"><h2>${t}</h2></div><div class="disc-row">${'<span class="disc-skel"></span>'.repeat(4)}</div></section>`;
+  if (DISC.state === "loading" && !DISC.data) return head + skel("Recomendados para você") + skel("Em alta");
+  if (DISC.state === "error" && !DISC.data) return head + `<div class="empty"><h3>Sem conexão</h3><p>As sugestões vêm da internet. Confira a conexão e tente de novo.</p><button class="btn btn-primary" data-disc-refresh>Tentar de novo</button></div>`;
+  if (!DISC.data) return head + skel("Recomendados para você");
+  const ks = shelfKeys(), d = DISC.data;
+  const noSeeds = !topSeeds().authors.length;
+  return head
+    + (noSeeds ? `<div class="empty" style="padding:18px"><h3>Comece pela estante</h3><p>Adicione alguns livros e as recomendações aparecem aqui, com base nos autores e assuntos que você lê.</p></div>` : "")
+    + discSection("Próximo da série", "Continuações das séries que você está lendo ou já leu.", d.next, "next", ks)
+    + discSection("Recomendados para você", "Pelos autores e assuntos da sua estante, em português.", d.recs, "recs", ks)
+    + (!noSeeds && !d.recs.length ? `<p class="muted small" style="margin:0">Ainda não encontrei recomendações para a sua estante. Tente atualizar mais tarde.</p>` : "")
+    + discSection("Em alta no mundo", "Livros populares na Open Library que têm edição em português. Alguns títulos aparecem no idioma original.", d.trend, "trend", ks)
+    + (DISC.state === "loading" ? `<p class="muted small" style="text-align:center">Atualizando…</p>` : "");
+}
+const discGet = ref => { const [sec, i] = String(ref).split(":"); return DISC.data && DISC.data[sec] && DISC.data[sec][Number(i)]; };
+async function addFromDisc(it, status) {
+  if (onShelf(it)) { toast("Esse livro já está na sua estante"); return null; }
+  const nb = { id: uid(), isbn: it.isbn || "", title: it.title, authors: it.authors || "", pages: it.pages || 0, chapters: 0, format: "fisico", unit: "pagina",
+    cover: "", coverUrl: "", series: it.series || "", volume: it.volume || null, categories: it.cats && it.cats.length ? it.cats : undefined,
+    status, progress: 0, finishes: [], addedAt: Date.now(), updatedAt: Date.now() };
+  S.books.push(nb); save(); render();
+  toast(status === "desejo" ? "Adicionado como “Desejo adquirir”" : "Adicionado à estante");
+  // a capa chega logo depois, sem travar a tela
+  firstCover(it.covers.concat(it.isbn ? [`https://covers.openlibrary.org/b/isbn/${it.isbn}-L.jpg?default=false`] : [])).then(c => {
+    const b = bookById(nb.id); if (!b || (!c.cover && !c.url)) return;
+    b.cover = c.cover; b.coverUrl = c.url; save(); if (tab !== "descobrir") render();
+  }).catch(() => {});
+  return nb;
+}
+function openDiscItem(it) {
+  const has = onShelf(it);
+  const html = `
+    <div class="disc-detail">
+      ${it.thumb ? `<img src="${esc(it.thumb)}" alt="" referrerpolicy="no-referrer">` : `<span class="ph"></span>`}
+      <div class="disc-meta"><h2>${esc(it.title)}</h2><span>${esc(it.authors || "Autor desconhecido")}</span>
+        ${it.series || it.volume ? `<span>Série: ${esc([it.series, it.volume ? `volume ${it.volume}` : ""].filter(Boolean).join(" · "))}</span>` : ""}
+        ${it.year ? `<span>${esc(it.year)}${it.pages ? ` · ${fmtN(it.pages)} páginas` : ""}</span>` : ""}
+        ${it.isbn ? `<span class="num">ISBN ${esc(it.isbn)}</span>` : ""}
+        ${it.from ? `<span>Continuação de <b>${esc(it.from)}</b></span>` : ""}
+      </div>
+    </div>
+    ${it.desc ? `<div class="disc-desc">${esc(it.desc.replace(/<[^>]+>/g, ""))}</div>` : ""}
+    ${has ? `<p class="note">Esse livro já está na sua estante.</p>` : `<div class="btn-row"><button class="btn btn-soft" data-dadd="nao_lido">Já tenho</button><button class="btn btn-primary" data-dadd="desejo">Quero ler</button></div>
+    <p class="muted small" style="margin:0">“Quero ler” guarda o livro como <b>Desejo adquirir</b>. “Já tenho” coloca como <b>Não lido</b>.</p>`}`;
+  openLayer(html, {
+    onMount: sh => sh.addEventListener("click", async e => {
+      const a = e.target.closest("[data-dadd]");
+      if (a) { await addFromDisc(it, a.dataset.dadd); closeLayer(); }
+    })
+  });
+}
 
 /* =====================================================================
    Escanear o ISBN pela câmera (tudo no aparelho: nenhuma imagem sai dele)
@@ -2224,6 +2488,10 @@ function openAdd(existing, prefillQuery) {
     </div>
     <label class="field"><span>Título</span><input class="input" id="f-title" value="${esc(b.title)}" autocomplete="off"></label>
     <label class="field"><span>Autor(es)</span><input class="input" id="f-authors" value="${esc(b.authors)}" autocomplete="off"></label>
+    <div class="grid2" style="grid-template-columns:1fr 96px">
+      <label class="field"><span>Série <small class="muted">(opcional)</small></span><input class="input" id="f-series" maxlength="80" value="${esc(b.series || "")}" placeholder="ex.: Ciclo Nessântico"></label>
+      <label class="field"><span>Volume</span><input class="input num" id="f-vol" type="number" inputmode="numeric" min="0" value="${b.volume || ""}"></label>
+    </div>
     <div class="field"><span>Formato</span><div class="seg" role="group" aria-label="Formato">${Object.entries(FORMATS).map(([k, l]) => `<button data-fmt="${k}" aria-pressed="${b.format === k}">${l}</button>`).join("")}</div></div>
     <div class="field" id="f-unit-wrap"><span>Acompanhar por</span><div class="seg" role="group" aria-label="Acompanhar por" id="f-unit"></div></div>
     <div class="grid2">
@@ -2231,9 +2499,9 @@ function openAdd(existing, prefillQuery) {
       <label class="field" id="f-caps-wrap"><span>Nº de capítulos</span><input class="input num" id="f-caps" type="number" inputmode="numeric" min="0" value="${b.chapters || ""}"></label>
     </div>
     <p class="muted small" id="f-fmt-hint" style="margin:-8px 0 0"></p>
-    ${editing ? (b.status !== "nao_lido" ? startField(b.status === "lido" ? ((readsOf(b).pop() || {}).start || "") : (b.startedAt || ""), false) : "") : `
+    ${editing ? (!notStarted(b.status) ? startField(b.status === "lido" ? ((readsOf(b).pop() || {}).start || "") : (b.startedAt || ""), false) : "") : `
     <div class="field"><span>Status</span>
-      <div class="status-grid" role="group">${["nao_lido", "lendo", "lido"].map(k => `<button data-fst="${k}" aria-pressed="${b.status === k}">${STATUS[k]}</button>`).join("")}</div>
+      <div class="status-grid" role="group">${["nao_lido", "desejo", "lendo", "lido"].map(k => `<button data-fst="${k}" aria-pressed="${b.status === k}">${STATUS[k]}</button>`).join("")}</div>
     </div>
     ${startField("", true)}
     <label class="field" id="f-fin-wrap" hidden><span>Quando você terminou?</span><input class="input" type="date" id="f-fin" value="${today()}" max="${today()}"></label>`}
@@ -2241,6 +2509,13 @@ function openAdd(existing, prefillQuery) {
   openLayer(html, {
     onMount: sh => {
       const msg = $("#f-msg", sh), img = $("#f-cover", sh), rm = $("[data-rmcover]", sh);
+      // série e volume vindos da busca, só se os campos estiverem vazios
+      const fillSeries = r => {
+        const ps = parseSeries(r.title) || (r.volNum ? { series: "", volume: r.volNum } : null);
+        if (!ps) return;
+        if (ps.series && !$("#f-series", sh).value.trim()) $("#f-series", sh).value = ps.series;
+        if (ps.volume && !$("#f-vol", sh).value) $("#f-vol", sh).value = ps.volume;
+      };
       const HINTS = {
         "fisico:pagina": "No livro físico você atualiza pela página em que parou.",
         "digital:pagina": "Você atualiza pela página que o leitor digital mostra.",
@@ -2302,7 +2577,7 @@ function openAdd(existing, prefillQuery) {
           b.status = fs.dataset.fst;
           $$("[data-fst]", sh).forEach(x => x.setAttribute("aria-pressed", x === fs));
           $("#f-fin-wrap", sh).hidden = b.status !== "lido";
-          $("#f-start-wrap", sh).hidden = b.status === "nao_lido";
+          $("#f-start-wrap", sh).hidden = notStarted(b.status);
           return;
         }
         const pick = e.target.closest("[data-pick]");
@@ -2312,6 +2587,7 @@ function openAdd(existing, prefillQuery) {
           resBox.hidden = true;
           b.isbn = r.isbn || "";
           $("#f-title", sh).value = r.title; $("#f-authors", sh).value = r.authors;
+          fillSeries(r); if (r.cats && r.cats.length) b.categories = r.cats;
           if (r.pages) $("#f-pages", sh).value = r.pages;
           b.cover = ""; b.coverUrl = ""; refreshPlaceholder();
           msg.innerHTML = `<p class="note">Preenchido com “${esc(r.title)}”. Buscando a capa…</p>`;
@@ -2365,6 +2641,7 @@ function openAdd(existing, prefillQuery) {
             } else {
               b.isbn = isbn;
               $("#f-title", sh).value = r.title; $("#f-authors", sh).value = r.authors;
+              fillSeries(r); if (r.cats && r.cats.length) b.categories = r.cats;
               if (r.pages) $("#f-pages", sh).value = r.pages;
               msg.innerHTML = `<p class="note">Encontrado. Buscando a capa…</p>`;
               refreshPlaceholder();
@@ -2391,6 +2668,8 @@ function openAdd(existing, prefillQuery) {
           if (!title) { msg.innerHTML = `<p class="note err">Dê um título ao livro antes de salvar.</p>`; $("#f-title", sh).focus(); return; }
           const pages = Math.max(0, Math.round(Number($("#f-pages", sh).value) || 0));
           const chapters = Math.max(0, Math.round(Number($("#f-caps", sh).value) || 0));
+          const series = $("#f-series", sh).value.replace(/\s+/g, " ").trim();
+          const volume = Math.max(0, Math.round(Number($("#f-vol", sh).value) || 0)) || null;
           normalizeBook(b);
           b.title = title;
           b.authors = $("#f-authors", sh).value.trim();
@@ -2399,7 +2678,7 @@ function openAdd(existing, prefillQuery) {
             const orig = bookById(b.id);
             normalizeBook(orig);
             const fmtChanged = orig.format !== b.format || orig.unit !== b.unit;
-            Object.assign(orig, { title: b.title, authors: b.authors, isbn: b.isbn, pages, chapters, format: b.format, unit: b.unit, cover: b.cover, coverUrl: b.coverUrl || "", updatedAt: Date.now() });
+            Object.assign(orig, { title: b.title, authors: b.authors, isbn: b.isbn, pages, chapters, format: b.format, unit: b.unit, cover: b.cover, coverUrl: b.coverUrl || "", series, volume, ...(b.categories ? { categories: b.categories } : {}), updatedAt: Date.now() });
             if (startV !== undefined) {
               if (orig.status === "lido") { const lr = readsOf(orig).pop(); if (lr) { if (startV && startV > lr.end) { msg.innerHTML = `<p class="note err">O início precisa ser antes do fim da leitura.</p>`; return; } setReadStart(orig, lr.end, startV); } }
               orig.startedAt = startV;
@@ -2409,8 +2688,9 @@ function openAdd(existing, prefillQuery) {
             save(); closeLayer(); render(); toast(fmtChanged ? "Formato alterado: o progresso recomeça do zero" : "Livro atualizado");
             return;
           }
-          const nb = { id: b.id, isbn: b.isbn, title: b.title, authors: b.authors, pages, chapters, format: b.format, unit: b.unit, cover: b.cover, coverUrl: b.coverUrl || "", status: "nao_lido", progress: 0, finishes: [], addedAt: Date.now(), updatedAt: Date.now() };
+          const nb = { id: b.id, isbn: b.isbn, title: b.title, authors: b.authors, pages, chapters, format: b.format, unit: b.unit, cover: b.cover, coverUrl: b.coverUrl || "", series, volume, categories: b.categories || undefined, status: "nao_lido", progress: 0, finishes: [], addedAt: Date.now(), updatedAt: Date.now() };
           S.books.push(nb);
+          if (b.status === "desejo") nb.status = "desejo";
           if (b.status === "lendo") { nb.status = "lendo"; nb.startedAt = startV || null; }
           if (b.status === "lido") {
             const fin = $("#f-fin", sh).value || today();
@@ -2418,7 +2698,7 @@ function openAdd(existing, prefillQuery) {
             nb.startedAt = startV || null; nb.reads = [{ start: startV || null, end: fin }];
           }
           save(); closeLayer(); render();
-          toast(b.status === "lido" ? "Livro lido adicionado" : "Livro adicionado à estante");
+          toast(b.status === "lido" ? "Livro lido adicionado" : b.status === "desejo" ? "Adicionado à sua lista de desejos" : "Livro adicionado à estante");
           if (b.status === "lendo") setTimeout(() => openUpdate(nb.id), 320);
         }
       });
@@ -2847,6 +3127,8 @@ function openPrivacy() {
         <p>Se você ativar, uma cópia dos seus dados é salva num repositório privado <b>da sua própria conta</b> do GitHub, com um token que só você tem. O token fica guardado só neste aparelho e nunca vai para dentro do backup. ${cloudOn() ? `Hoje o backup está ligado e vai para <b>${esc(CLOUD.repo)}</b>.` : "Hoje o backup na nuvem está desligado."}</p></section>
       <section><h3>Busca de livros</h3>
         <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
+      <section><h3>Descobrir</h3>
+        <p>Para as recomendações, o app pesquisa no Google Livros e na Open Library os <b>nomes dos autores, os assuntos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
       <section><h3>Câmera</h3>
         <p>A câmera só é usada quando você toca em escanear o ISBN. A imagem é lida no próprio aparelho e não é gravada nem enviada: só o número do ISBN segue para a busca.</p></section>
       <section><h3>Compartilhar imagens</h3>
@@ -3739,7 +4021,8 @@ function openFocus(bookId) {
   const f = S.focus || { bookId, mode: "crono", duration: 25 * 60, elapsedMs: 0, runningSince: null, startTs: null };
   let tick = null, finishing = false;
   const R = 46, CIRC = 2 * Math.PI * R;
-  const html = `
+  const bgSrc = b.cover || b.coverUrl || "";
+  const html = `${bgSrc ? `<div class="fx-bg" aria-hidden="true"></div><div class="fx-veil" aria-hidden="true"></div>` : ""}
   <div class="focus">
     <div class="focus-top">
       <button class="icon-btn" data-fx-close aria-label="Sair do modo foco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -3766,6 +4049,12 @@ function openFocus(bookId) {
     onClose: () => { clearInterval(tick); if (!S.focus) keepAwake(false); render(); if (S.focus) tickBanner(); },
     onMount: root => {
       const q = id => root.querySelector(id);
+      const bg = root.querySelector(".fx-bg");
+      if (bg) {
+        const im = new Image();
+        im.onload = () => { bg.style.backgroundImage = `url("${bgSrc.replace(/"/g, "%22")}")`; requestAnimationFrame(() => bg.classList.add("on")); };
+        im.src = bgSrc;
+      }
       const started = () => !!(S.focus && S.focus.startTs);
       function paint() {
         const timer = f.mode === "timer";
@@ -3945,6 +4234,9 @@ document.addEventListener("click", e => {
   const on = e.target.closest("[data-online]"); if (on) return openAdd(null, on.dataset.online);
   if (e.target.closest("[data-focus-resume]")) return S.focus && openFocus(S.focus.bookId);
   const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; render(); return; }
+  if (e.target.closest("[data-disc-refresh]")) { discLoad(true); return; }
+  const dw = e.target.closest("[data-want]"); if (dw) { const it = discGet(dw.dataset.want); if (it) addFromDisc(it, "desejo"); return; }
+  const dd = e.target.closest("[data-disc]"); if (dd) { const it = discGet(dd.dataset.disc); if (it) openDiscItem(it); return; }
   const cc = e.target.closest("[data-coll]"); if (cc) { shelfColl = shelfColl === cc.dataset.coll ? null : cc.dataset.coll; render(); return; }
   if (e.target.closest("[data-newcoll]")) return openCollName(null, c => { shelfColl = c.id; render(); openCollection(c.id); });
   const mc = e.target.closest("[data-managecoll]"); if (mc) return openCollection(mc.dataset.managecoll);

@@ -31,9 +31,10 @@
 
 - **Estante completa.** Cadastre livros buscando pelo título, pelo autor ou pelo ISBN, digitando ou escaneando o código de barras. A capa e os dados vêm sozinhos.
 - **Físico, digital e audiolivro.** Progresso por página no físico, por página ou porcentagem no digital, por porcentagem ou capítulo no audiolivro. O que você ouve conta à parte do que você lê.
-- **Status de leitura.** Não lido, lendo, lido, relendo ou abandonado.
+- **Status de leitura.** Não lido, desejo adquirir, lendo, lido, relendo ou abandonado.
 - **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
 - **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
+- **Descobrir.** Recomendações a partir da sua estante, o próximo volume das séries que você lê e livros em alta com edição em português. Gostou de um? Toque em "Quero ler".
 - **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
 - **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
 - **Lembrete de leitura** (Android). Um convite gentil no horário que você escolher, só nos dias em que ainda não leu.
@@ -75,7 +76,7 @@
 | **Backup na nuvem** | Opcional. Salva automaticamente num repositório **privado da sua própria conta** do GitHub, e cada backup fica guardado como uma versão. |
 | **Backup em arquivo** | Exporta um arquivo com todos os seus dados, para guardar onde quiser. |
 
-Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open Library e à BrasilAPI. Ao escanear, a imagem da câmera é lida no próprio aparelho e não sai dele. Os detalhes estão em **Ajustes → Privacidade e dados**.
+Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open Library e à BrasilAPI. Ao escanear, a imagem da câmera é lida no próprio aparelho e não sai dele. Para as recomendações, só os nomes dos autores, os assuntos e as séries dos seus livros são pesquisados. Os detalhes estão em **Ajustes → Privacidade e dados**.
 
 <br>
 
@@ -114,5 +115,5 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <br>
 
 <p align="center">
-  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Isvi com ajuda de IA</a> · 2026</sub>
+  <sub>Feito por <a href="https://github.com/ruanisvi">Lucas Santos</a> · 2026</sub>
 </p>
