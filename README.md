@@ -27,17 +27,16 @@
 
 <br>
 
-# Como foi feito
-
-O Marcador nasceu da vontade de acompanhar minhas próprias leituras. Eu não sou programador: o app foi desenvolvido em conversa com o Claude, uma IA da Anthropic. Eu decidi o que ele deveria fazer, testei cada versão no meu celular e pedi os ajustes até ficar do jeito que eu queria.
-
 ## O que ele faz
 
-- **Estante completa.** Cadastre livros buscando pelo título, pelo autor ou pelo ISBN. A capa e os dados vêm sozinhos.
-- **Progresso do seu jeito.** Por página no livro físico, por porcentagem no Kindle.
+- **Estante completa.** Cadastre livros buscando pelo título, pelo autor ou pelo ISBN, digitando ou escaneando o código de barras. A capa e os dados vêm sozinhos.
+- **Físico, digital e audiolivro.** Progresso por página no físico, por página ou porcentagem no digital, por porcentagem ou capítulo no audiolivro. O que você ouve conta à parte do que você lê.
 - **Status de leitura.** Não lido, lendo, lido, relendo ou abandonado.
 - **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
 - **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
+- **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
+- **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
+- **Lembrete de leitura** (Android). Um convite gentil no horário que você escolher, só nos dias em que ainda não leu.
 - **Calendário de leitura.** Cada dia lido ganha um marcadorzinho. Toque num dia para ver o que você leu.
 - **Uma frase por dia**, entre as 366 sobre leitura e conhecimento que vêm no app.
 - **Cards para compartilhar.** Um card para cada livro terminado e resumos do mês e do ano, para stories e feed, nas versões clara e escura.
@@ -76,7 +75,7 @@ O Marcador nasceu da vontade de acompanhar minhas próprias leituras. Eu não so
 | **Backup na nuvem** | Opcional. Salva automaticamente num repositório **privado da sua própria conta** do GitHub, e cada backup fica guardado como uma versão. |
 | **Backup em arquivo** | Exporta um arquivo com todos os seus dados, para guardar onde quiser. |
 
-Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open Library e à BrasilAPI. Os detalhes estão em **Ajustes → Privacidade e dados**.
+Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open Library e à BrasilAPI. Ao escanear, a imagem da câmera é lida no próprio aparelho e não sai dele. Os detalhes estão em **Ajustes → Privacidade e dados**.
 
 <br>
 
@@ -115,5 +114,5 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <br>
 
 <p align="center">
-  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Isvi com ajuda de IA</a> · 2026</sub>
+  <sub>Feito por <a href="https://github.com/ruanisvi">Lucas Santos</a> · 2026</sub>
 </p>
