@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F7F0DC">
+<meta name="theme-color" content="#F7F0DC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1713" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -395,6 +397,31 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .x-btn { border: 0; background: none; color: var(--ink-soft); width: 36px; height: 36px; border-radius: 50%; font-size: 20px; line-height: 1; flex: none; }
 .share-src { display: flex; flex-direction: column; gap: 8px; }
 
+
+/* =================== Temporadas (Natal) =================== */
+:root[data-season="natal"] { --accent: #2E6B47; --accent-ink: #FCF8EC; --gold: #B8322C; --fab-shadow: rgba(46, 107, 71, .34); --glow: rgba(184, 50, 44, .13); --glow-ring: rgba(184, 50, 44, .32); --xmas-red: #B8322C; --xmas-green: #2E6B47; --xmas-gold: #C9A227; --snow: #C9D3DC; }
+:root[data-season="natal"][data-theme="dark"] { --accent: #74C095; --accent-ink: #10201A; --gold: #E36A61; --fab-shadow: rgba(0, 0, 0, .45); --glow: rgba(227, 106, 97, .15); --glow-ring: rgba(227, 106, 97, .36); --xmas-red: #E36A61; --xmas-green: #74C095; --xmas-gold: #E2C25A; --snow: #F4F1EA; }
+.brand-mark, .sp-mark { position: relative; display: inline-flex; }
+.season-hat { display: none; position: absolute; pointer-events: none; }
+.brand-mark .season-hat { width: 26px; height: 20px; left: -6px; top: -11px; transform: rotate(-12deg); }
+.sp-mark .season-hat { width: 74px; height: 57px; left: -16px; top: -32px; transform: rotate(-12deg); }
+:root[data-season="natal"] .season-hat { display: block; }
+.season-garland { display: none; position: absolute; left: 0; right: 0; bottom: -9px; height: 16px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='16'%3E%3Cpath d='M0 3 Q12 9 24 3 T48 3 T72 3 T96 3' fill='none' stroke='%23596b55' stroke-width='1.2'/%3E%3Crect x='10.5' y='5.4' width='3' height='2.4' fill='%23596b55'/%3E%3Cellipse cx='12' cy='10.6' rx='3' ry='4.2' fill='%23E5463C'/%3E%3Crect x='34.5' y='5.4' width='3' height='2.4' fill='%23596b55'/%3E%3Cellipse cx='36' cy='10.6' rx='3' ry='4.2' fill='%23F2C744'/%3E%3Crect x='58.5' y='5.4' width='3' height='2.4' fill='%23596b55'/%3E%3Cellipse cx='60' cy='10.6' rx='3' ry='4.2' fill='%233FA36B'/%3E%3Crect x='82.5' y='5.4' width='3' height='2.4' fill='%23596b55'/%3E%3Cellipse cx='84' cy='10.6' rx='3' ry='4.2' fill='%234F8FE0'/%3E%3C/svg%3E") repeat-x 0 0 / 96px 16px;
+  animation: twinkle 1.8s ease-in-out infinite alternate; }
+:root[data-season="natal"] .season-garland { display: block; }
+:root[data-season-fx="off"] .season-garland { animation: none; }
+@keyframes twinkle { from { filter: brightness(.82) saturate(.9); } to { filter: brightness(1.18) saturate(1.15) drop-shadow(0 0 2px rgba(255, 220, 120, .55)); } }
+#snow { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
+.season-card { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--xmas-green) 14%, var(--card)), color-mix(in srgb, var(--xmas-red) 10%, var(--card))); }
+.season-card svg.scene { display: block; width: 100%; height: auto; max-height: 170px; }
+.season-card .sc-txt { padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 4px; }
+.season-card .sc-txt b { font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1.25; }
+.season-card .sc-txt span { color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
+.season-card .sc-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--ink-soft); font-size: 20px; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .season-garland { animation: none; } }
+
 /* ---------- comemoração do fim da sessão ---------- */
 .cele { position: fixed; inset: 0; z-index: 95; pointer-events: none; display: grid; place-items: center; }
 .cele canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -600,24 +627,32 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
   try { t = localStorage.getItem("marcador.theme") || "auto"; } catch (e) {}
   var dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  try {
+    var forced = new URLSearchParams(location.search).get("tema");
+    var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    var season = forced === "natal" || (md >= 1201 && md <= 1226) ? "natal" : "";
+    if (forced === "nenhum") season = "";
+    if (season) document.documentElement.setAttribute("data-season", season);
+  } catch (e) {}
 })();
 </script>
 <div id="splash" aria-hidden="true">
   <div class="sp-in">
-    <svg class="sp-logo" viewBox="0 0 18 26"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg>
+    <span class="sp-mark"><svg class="sp-logo" viewBox="0 0 18 26"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 26 20" aria-hidden="true"><path d="M3 15 C6 6 13 1 20 4 C23 5.5 24 9 22.5 12 L20 11 C19 8.5 16 7.5 13 9.5 C10 11.5 8 13.5 7 16z" fill="#C8352F"/><rect x="1" y="13.5" width="14" height="5" rx="2.5" fill="#FBF7EE"/><circle cx="22.4" cy="12.6" r="3" fill="#FBF7EE"/></svg></span>
     <span class="sp-name">Marcador</span>
   </div>
 </div>
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
-      <svg viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg>
+      <span class="brand-mark"><svg viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 26 20" aria-hidden="true"><path d="M3 15 C6 6 13 1 20 4 C23 5.5 24 9 22.5 12 L20 11 C19 8.5 16 7.5 13 9.5 C10 11.5 8 13.5 7 16z" fill="#C8352F"/><rect x="1" y="13.5" width="14" height="5" rx="2.5" fill="#FBF7EE"/><circle cx="22.4" cy="12.6" r="3" fill="#FBF7EE"/></svg></span>
       Marcador
     </div>
     <button class="icon-btn" id="btn-settings" aria-label="Metas e ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
   </div>
+  <div class="season-garland" aria-hidden="true"></div>
 </header>
 
 <main id="view" aria-live="polite"></main>
@@ -1393,7 +1428,12 @@ function applyTheme() {
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   try { localStorage.setItem("marcador.theme", t); } catch (e) {}
   const bg = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || (dark ? "#1B1713" : "#F7F0DC");
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", bg));
+  // barra de status do celular na mesma cor do app (as duas versões, clara e escura, seguem o tema escolhido)
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    if (m.dataset.media === undefined) m.dataset.media = m.getAttribute("media") || "";
+    if (t === "auto" && m.dataset.media) { m.setAttribute("media", m.dataset.media); m.setAttribute("content", /dark/.test(m.dataset.media) ? "#1B1713" : "#F7F0DC"); }
+    else { m.removeAttribute("media"); m.setAttribute("content", bg); }
+  });
   // ícones da barra do Android: claros no tema escuro, escuros no tema claro
   if (isNative) {
     try {
@@ -1439,6 +1479,7 @@ function viewHoje() {
     <h1>${esc(greeting(now).hello)}${S.name ? "," : "!"}</h1>
     <p>${greeting(now).ask}${S.name ? "" : ` <button class="link" data-act="goals">Como posso te chamar?</button>`}</p>
   </section>
+  ${seasonBanner()}
   <section class="quote-card" aria-label="Frase do dia">
     <span class="eyebrow">Frase do dia · ${now.getDate()} de ${MESES[m]}</span>
     <blockquote>${esc(q.t)}</blockquote>
@@ -1904,6 +1945,104 @@ function openUpdate(id) {
   });
 }
 
+
+/* =====================================================================
+   Temporadas: o app muda sozinho conforme a data (sem precisar de atualização)
+   Natal: 1 a 26 de dezembro. Prévia a qualquer momento com ?tema=natal (e ?tema=nenhum para desligar).
+   ===================================================================== */
+const SEASONS = [{ id: "natal", from: 1201, to: 1226 }];
+function seasonNow(d = new Date()) {
+  let forced = "";
+  try { forced = new URLSearchParams(location.search).get("tema") || ""; } catch (e) {}
+  if (forced === "nenhum") return "";
+  if (SEASONS.some(x => x.id === forced)) return forced;
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  const s = SEASONS.find(x => md >= x.from && md <= x.to);
+  return s ? s.id : "";
+}
+const seasonFxOn = () => S.seasonFx !== false;
+let snowRAF = 0;
+function applySeason() {
+  const id = seasonNow(), root = document.documentElement;
+  if (id) root.setAttribute("data-season", id); else root.removeAttribute("data-season");
+  root.setAttribute("data-season-fx", seasonFxOn() ? "on" : "off");
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (id === "natal" && seasonFxOn() && !reduce) startSnow(); else stopSnow();
+}
+function startSnow() {
+  if (document.getElementById("snow")) return;
+  const cv = document.createElement("canvas");
+  cv.id = "snow"; cv.setAttribute("aria-hidden", "true");
+  document.body.appendChild(cv);
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0, dpr = 1;
+  const size = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener("resize", size);
+  // poucos flocos, devagar: clima de Natal sem atrapalhar a leitura
+  const flakes = Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.3, v: .25 + Math.random() * .55, w: Math.random() * 6.3, a: .35 + Math.random() * .45 }));
+  let last = 0;
+  const tick = t => {
+    snowRAF = requestAnimationFrame(tick);
+    if (document.hidden || t - last < 33) return; // ~30 quadros por segundo, para poupar bateria
+    last = t;
+    const col = getComputedStyle(document.documentElement).getPropertyValue("--snow").trim() || "#fff";
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = col;
+    for (const f of flakes) {
+      f.y += f.v; f.w += .012; f.x += Math.sin(f.w) * .35;
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+      ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+  snowRAF = requestAnimationFrame(tick);
+}
+function stopSnow() { cancelAnimationFrame(snowRAF); const c = document.getElementById("snow"); if (c) c.remove(); }
+
+// ilustração original: boneco de neve, Papai Noel e uma rena, sobre a neve
+const XMAS_SCENE = `<svg class="scene" viewBox="0 0 320 136" aria-hidden="true">
+  <g fill="#F2C744" opacity=".9"><path d="M28 18l1.6 3.4 3.6.4-2.7 2.4.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.7-2.4 3.6-.4z"/><path d="M118 10l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z"/><path d="M212 16l1.4 3 3.2.3-2.4 2.1.7 3.2-2.9-1.7-2.9 1.7.7-3.2-2.4-2.1 3.2-.3z"/><path d="M298 26l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z"/></g>
+  <path d="M0 124 Q80 108 160 120 T320 116 V136 H0z" fill="#FBF7EE" stroke="#D9E2EA" stroke-width="1.2"/>
+  <!-- boneco de neve -->
+  <g><line x1="40" y1="86" x2="22" y2="76" stroke="#6B4A2E" stroke-width="2.4" stroke-linecap="round"/><line x1="76" y1="86" x2="94" y2="74" stroke="#6B4A2E" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="58" cy="106" r="21" fill="#FBF7EE" stroke="#CFD9E2" stroke-width="1.5"/><circle cx="58" cy="76" r="15" fill="#FBF7EE" stroke="#CFD9E2" stroke-width="1.5"/>
+  <circle cx="58" cy="100" r="2" fill="#2A251E"/><circle cx="58" cy="110" r="2" fill="#2A251E"/>
+  <path d="M44 86 Q58 92 72 86 L72 90 Q58 96 44 90z" fill="#C8352F"/><path d="M66 89 l4 12 l-5 0z" fill="#2E6B47"/>
+  <circle cx="53" cy="73" r="1.8" fill="#2A251E"/><circle cx="63" cy="73" r="1.8" fill="#2A251E"/><path d="M58 77 l9 2.5 l-9 1.5z" fill="#E8862F"/>
+  <rect x="47" y="58" width="22" height="4" rx="1.5" fill="#2A251E"/><rect x="51" y="44" width="14" height="15" rx="1.5" fill="#2A251E"/><rect x="51" y="53" width="14" height="3" fill="#C8352F"/></g>
+  <!-- Papai Noel -->
+  <g><ellipse cx="160" cy="104" rx="30" ry="22" fill="#C8352F"/><rect x="156" y="84" width="8" height="40" fill="#FBF7EE"/>
+  <rect x="130" y="100" width="60" height="7" fill="#2A251E"/><rect x="154" y="98.5" width="12" height="10" rx="2" fill="none" stroke="#F2C744" stroke-width="2.4"/>
+  <ellipse cx="128" cy="96" rx="8" ry="11" fill="#C8352F" transform="rotate(25 128 96)"/><circle cx="123" cy="104" r="5" fill="#2A251E"/>
+  <ellipse cx="192" cy="96" rx="8" ry="11" fill="#C8352F" transform="rotate(-25 192 96)"/><circle cx="197" cy="104" r="5" fill="#2A251E"/>
+  <circle cx="160" cy="64" r="16" fill="#F3C9A6"/>
+  <path d="M143 66 Q144 92 160 92 Q176 92 177 66 Q170 74 160 74 Q150 74 143 66z" fill="#FBF7EE"/>
+  <path d="M150 72 Q155 68 160 72 Q165 68 170 72 Q165 76 160 73 Q155 76 150 72z" fill="#FBF7EE" stroke="#E3DDD0" stroke-width=".8"/>
+  <circle cx="154" cy="62" r="1.9" fill="#2A251E"/><circle cx="166" cy="62" r="1.9" fill="#2A251E"/><circle cx="160" cy="68" r="2.6" fill="#E59580"/>
+  <circle cx="150" cy="67" r="2.6" fill="#EFA08F" opacity=".55"/><circle cx="170" cy="67" r="2.6" fill="#EFA08F" opacity=".55"/>
+  <path d="M143 56 Q150 30 172 34 Q186 38 186 54 L181 54 Q179 44 170 44 Q156 44 151 56z" fill="#C8352F"/>
+  <rect x="140" y="51" width="40" height="8" rx="4" fill="#FBF7EE"/><circle cx="185" cy="56" r="5.5" fill="#FBF7EE"/></g>
+  <!-- rena -->
+  <g><path d="M226 74 q-6 -14 -14 -16 M222 66 q-8 0 -12 -6 M230 72 q2 -15 10 -20 M234 62 q8 -2 10 -9" fill="none" stroke="#7A4E2C" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse cx="268" cy="104" rx="28" ry="15" fill="#A8703F"/><rect x="248" y="110" width="6" height="16" rx="3" fill="#7A4E2C"/><rect x="260" y="112" width="6" height="14" rx="3" fill="#7A4E2C"/><rect x="274" y="112" width="6" height="14" rx="3" fill="#7A4E2C"/><rect x="286" y="110" width="6" height="16" rx="3" fill="#7A4E2C"/>
+  <path d="M294 98 q8 -4 6 4" fill="#EBD5B8"/><path d="M244 100 Q238 88 236 82 L246 78 Q250 92 254 96z" fill="#A8703F"/>
+  <circle cx="234" cy="80" r="14" fill="#A8703F"/><ellipse cx="223" cy="86" rx="9" ry="7" fill="#EBD5B8"/><circle cx="216" cy="85" r="4.6" fill="#E5463C"/><circle cx="215" cy="83.6" r="1.4" fill="#fff" opacity=".7"/>
+  <circle cx="232" cy="76" r="2" fill="#2A251E"/><ellipse cx="245" cy="72" rx="5" ry="2.6" fill="#7A4E2C" transform="rotate(-25 245 72)"/>
+  <path d="M244 98 Q252 102 258 96" fill="none" stroke="#C8352F" stroke-width="3" stroke-linecap="round"/><circle cx="251" cy="102" r="3" fill="#F2C744"/></g>
+</svg>`;
+function seasonBanner() {
+  if (seasonNow() !== "natal") return "";
+  const key = "natal-" + new Date().getFullYear();
+  if ((S.seasonSeen || {})[key]) return "";
+  const d = new Date(), left = Math.max(0, new Date(d.getFullYear(), 11, 25) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5;
+  const sub = left > 1 ? `Faltam ${Math.round(left)} dias para o Natal. Que tal escolher um livro especial para ler até lá?`
+    : left === 1 ? "Amanhã é Natal! Um bom livro também é um ótimo presente." : "Feliz Natal! Aproveite o descanso com uma boa leitura.";
+  return `<section class="season-card" aria-label="Boas festas">
+    <button class="sc-x" data-act="season-close" aria-label="Fechar">×</button>
+    ${XMAS_SCENE}
+    <div class="sc-txt"><b>Boas festas${S.name ? `, ${esc(S.name)}` : ""}! 🎄</b><span>${sub}</span></div>
+  </section>`;
+}
 
 /* =====================================================================
    Descobrir: recomendações a partir da estante (Google Livros e Open Library)
@@ -2886,6 +3025,7 @@ function openSettings() {
     <div class="field"><span>Aparência</span>
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
+    ${seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
     <div class="field"><span>Meta de ${y}: livros no ano</span><input class="input num" id="g-year" type="number" inputmode="numeric" min="0" value="${g.year || ""}" placeholder="ex.: 24"></div>
@@ -2916,6 +3056,8 @@ function openSettings() {
       sh.addEventListener("change", e => {
         if (e.target.id === "cl-auto") { CLOUD.auto = e.target.checked; cloudSave(); if (CLOUD.auto && CLOUD.dirty) cloudSchedule(2000); }
       });
+      const sfx = $("#season-fx", sh);
+      if (sfx) sfx.addEventListener("change", () => { S.seasonFx = sfx.checked; save(); applySeason(); });
       const remOn = $("#rem-on", sh), remTime = $("#rem-time", sh);
       if (remOn) remOn.addEventListener("change", async () => {
         S.reminder = Object.assign({ time: "21:00" }, S.reminder, { on: remOn.checked });
@@ -3951,7 +4093,8 @@ function celebrateSession(b, sec, dUnits) {
   const W = innerWidth, H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
   const css = getComputedStyle(document.documentElement);
-  const cols = ["--accent", "--gold", "--rose", "--blue"].map(v => css.getPropertyValue(v).trim()).filter(Boolean).concat(["#E9C46A", "#F4A6B8"]);
+  const cols = seasonNow() === "natal" ? ["#C8352F", "#2E6B47", "#F2C744", "#FBF7EE", "#74C095", "#E5463C"]
+    : ["--accent", "--gold", "--rose", "--blue"].map(v => css.getPropertyValue(v).trim()).filter(Boolean).concat(["#E9C46A", "#F4A6B8"]);
   // os confetes sobem do pé da tela e caem devagar
   const parts = reduce ? [] : Array.from({ length: 130 }, () => ({
     x: W * (.1 + Math.random() * .8), y: H + 10 + Math.random() * 40,
@@ -4446,6 +4589,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-focus-resume]")) return S.focus && openFocus(S.focus.bookId);
   const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; render(); return; }
   if (e.target.closest("[data-disc-refresh]")) { discLoad(true); return; }
+  if (e.target.closest('[data-act="season-close"]')) { S.seasonSeen = Object.assign({}, S.seasonSeen, { ["natal-" + new Date().getFullYear()]: true }); save(); render(); return; }
   if (e.target.closest("[data-disc-tastes]")) { openTastes(); return; }
   const dw = e.target.closest("[data-want]"); if (dw) { const it = discGet(dw.dataset.want); if (it) addFromDisc(it, "desejo"); return; }
   const dd = e.target.closest("[data-disc]"); if (dd) { const it = discGet(dd.dataset.disc); if (it) openDiscItem(it); return; }
@@ -4514,6 +4658,8 @@ function hideSplash() {
   if (cloudOn() && CLOUD.auto && CLOUD.dirty) setTimeout(() => cloudBackup(), 5000);
   if (!isNative && !window.MARCADOR_WEB && !S.books.length && !S.demoDismissed) seedDemo();
   normalizeAll();
+  applySeason();
+  setInterval(() => { const had = document.documentElement.getAttribute("data-season") || ""; if (had !== seasonNow()) { applySeason(); render(); } }, 30 * 60e3);
   if (S.reminder && S.reminder.on) scheduleReminders();
   save();
   setTab("hoje");
