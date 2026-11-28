@@ -1065,15 +1065,19 @@ function imgToJpeg(img, maxW = 320) {
 /* =====================================================================
    Busca por ISBN (BrasilAPI, Google Livros, Open Library)
    ===================================================================== */
+const wait = ms => new Promise(r => setTimeout(r, ms));
 function withTimeout(p, ms) { return Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error("timeout")), ms))]); }
-async function httpJSON(url) {
+// a Open Library costuma ser lenta: ela ganha mais tempo para responder
+const slowHost = url => /openlibrary\.org/.test(url);
+async function httpJSON(url, ms) {
+  ms = ms || (slowHost(url) ? 20000 : 10000);
   const CH = Plug("CapacitorHttp");
   if (CH) {
-    const r = await withTimeout(CH.get({ url, responseType: "json", connectTimeout: 9000, readTimeout: 9000 }), 10000);
+    const r = await withTimeout(CH.get({ url, responseType: "json", connectTimeout: ms - 1000, readTimeout: ms - 1000 }), ms);
     if (r.status < 200 || r.status >= 300) throw new Error("HTTP " + r.status);
     return typeof r.data === "string" ? JSON.parse(r.data) : r.data;
   }
-  const r = await withTimeout(fetch(url), 10000);
+  const r = await withTimeout(fetch(url), ms);
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
@@ -1179,7 +1183,9 @@ async function searchBooks(q) {
         thumb, covers: thumb ? [thumb + "&fife=w480-h720", thumb] : [], src: "Google Livros"
       };
     })),
-    httpJSON(`https://openlibrary.org/search.json?q=${enc}&limit=15&fields=title,subtitle,author_name,first_publish_year,number_of_pages_median,cover_i,isbn,language`).then(d => (d.docs || []).map(v => {
+    httpJSON(`https://openlibrary.org/search.json?q=${enc}&limit=15&fields=title,subtitle,author_name,first_publish_year,number_of_pages_median,cover_i,isbn,language`)
+      .catch(() => wait(800).then(() => httpJSON(`https://openlibrary.org/search.json?q=${enc}&limit=15&fields=title,subtitle,author_name,first_publish_year,number_of_pages_median,cover_i,isbn,language`, 25000)))
+      .then(d => (d.docs || []).map(v => {
       const isbn = (v.isbn || []).find(x => x.length === 13) || (v.isbn || [])[0] || "";
       return {
         title: [v.title, v.subtitle].filter(Boolean).join(": "), authors: (v.author_name || []).slice(0, 3).join(", "),
@@ -1189,7 +1195,7 @@ async function searchBooks(q) {
       };
     }))
   ]);
-  if (g.status === "rejected" && o.status === "rejected") throw new Error("offline");
+  if (g.status === "rejected" && o.status === "rejected") throw new Error(navigator.onLine === false ? "offline" : "busy");
   const all = [...(g.status === "fulfilled" ? g.value : []), ...(o.status === "fulfilled" ? o.value : [])].filter(r => r.title);
   // remove repetidos (mesmo título e autor), mantendo o que tem capa e mais dados
   const key = r => (r.title + "|" + r.authors).toLowerCase().normalize("NFD").replace(/[^a-z0-9|]/g, "");
@@ -1937,7 +1943,6 @@ function gItem(it) {
     thumb, covers: thumb ? [thumb + "&fife=w480-h720", thumb] : []
   };
 }
-const wait = ms => new Promise(r => setTimeout(r, ms));
 let discCalls = 0, discFails = 0;
 // uma busca no Google Livros por vez, com uma nova tentativa se falhar (o Google recusa muitas buscas juntas)
 async function gSearch(q, n = 20, pt = true) {
@@ -2787,7 +2792,9 @@ function openAdd(existing, prefillQuery) {
                 resBox.hidden = false;
               }
             } catch (err) {
-              msg.innerHTML = `<p class="note err">Sem conexão com os serviços de busca. Preencha os dados à mão ou tente de novo mais tarde.</p>`;
+              msg.innerHTML = err && err.message === "busy"
+                ? `<p class="note err">As bases de livros não responderam agora: o Google Livros está limitando buscas e a Open Library está lenta. Tente de novo em instantes, ou busque pelo <b>ISBN</b> (ou escaneie o código), que usa outra base.</p>`
+                : `<p class="note err">Sem conexão com a internet. Preencha os dados à mão ou tente de novo mais tarde.</p>`;
             }
             btn.disabled = false; btn.textContent = "Buscar";
             return;
