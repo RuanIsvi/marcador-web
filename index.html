@@ -192,15 +192,38 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .tab.pulse::after { animation: none; }
 }
 .fab {
-  position: fixed; z-index: 21;
+  position: fixed; z-index: 22;
   right: max(18px, calc(var(--sar) + 18px));
   bottom: calc(var(--nav-h) + var(--nav-gap) + var(--sab) + 16px);
-  height: 56px; padding: 0 22px 0 18px; border-radius: 28px; border: 0;
-  background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 16px;
-  display: flex; align-items: center; gap: 8px;
+  width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 0;
+  background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center;
   box-shadow: 0 6px 18px var(--fab-shadow);
 }
-.fab svg { width: 22px; height: 22px; }
+.fab svg { width: 24px; height: 24px; transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.fab[aria-expanded="true"] svg { transform: rotate(45deg); }
+.fab { transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .18s; }
+.fab.away { transform: translateY(24px) scale(.85); opacity: 0; pointer-events: none; }
+/* menu do botão + (speed dial) */
+.dial-scrim { position: fixed; inset: 0; z-index: 21; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.dial-scrim.on { opacity: .55; pointer-events: auto; }
+.dial {
+  position: fixed; z-index: 22;
+  right: max(18px, calc(var(--sar) + 18px));
+  bottom: calc(var(--nav-h) + var(--nav-gap) + var(--sab) + 16px + 56px + 14px);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none;
+}
+.dial button {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px 0 14px; border-radius: 24px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; font-size: 15.5px;
+  box-shadow: 0 6px 18px rgba(var(--shadow), .18);
+  opacity: 0; transform: translateY(10px) scale(.96); transition: opacity .18s, transform .22s cubic-bezier(.2, .8, .2, 1);
+}
+.dial button svg { width: 20px; height: 20px; color: var(--accent); }
+.dial.on { pointer-events: auto; }
+.dial.on button { opacity: 1; transform: none; }
+.dial.on button:nth-child(2) { transition-delay: .04s; }
+@media (prefers-reduced-motion: reduce) { .fab svg, .dial button, .dial-scrim { transition: none; } }
 
 /* ---------- Elementos ---------- */
 .btn { border: 0; border-radius: 12px; min-height: 48px; padding: 0 18px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -350,6 +373,43 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .log { display: flex; flex-direction: column; font-size: 14px; }
 .log div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .log div:last-child { border-bottom: 0; }
+
+/* ---------- Coleções ---------- */
+.coll-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; align-items: center; }
+.coll-row::-webkit-scrollbar { display: none; }
+.coll-row .chip { border-style: dashed; }
+.coll-row .chip[aria-pressed="true"] { border-style: solid; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.coll-row .chip.new { color: var(--accent); }
+.coll-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.coll-head b { font-family: var(--display); font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coll-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.coll-list > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.coll-list > div:last-child { border-bottom: 0; }
+.coll-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.x-btn { border: 0; background: none; color: var(--ink-soft); width: 36px; height: 36px; border-radius: 50%; font-size: 20px; line-height: 1; flex: none; }
+.share-src { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Anotações ---------- */
+.round-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--accent); display: grid; place-items: center; flex: none; }
+.round-btn svg { width: 20px; height: 20px; }
+.notes { display: flex; flex-direction: column; gap: 10px; }
+.note { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.note-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.note-top b { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+.note-top b.auto { font-family: var(--sans); font-weight: 600; font-size: 15px; color: var(--ink-soft); }
+.note-top time { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; flex: none; }
+.note p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: pre-line; overflow-wrap: anywhere; }
+.note-books { font-size: 13px; color: var(--accent); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-filter { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--paper-deep); font-size: 14.5px; }
+.note-filter span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-size: 16px; }
+.pick-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick-chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-list { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.pick-list button { border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; padding: 12px 14px; font-size: 15px; display: flex; justify-content: space-between; gap: 10px; }
+.pick-list button:last-child { border-bottom: 0; }
+.pick-list button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-list button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
 .status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 .status-grid button { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 14.5px; color: var(--ink-soft); }
 .status-grid button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
@@ -504,7 +564,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 
 <main id="view" aria-live="polite"></main>
 
-<button class="fab" id="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Livro</button>
+<div class="dial-scrim" id="dial-scrim"></div>
+<div class="dial" id="dial" aria-hidden="true">
+  <button data-dial="notes" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Anotações</button>
+  <button data-dial="book" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>Livro</button>
+</div>
+<button class="fab" id="fab" aria-label="Adicionar" aria-expanded="false" aria-controls="dial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <nav class="tabbar" aria-label="Seções">
   <div class="tabbar-in">
@@ -620,7 +685,10 @@ function defaultState() {
     demo: false,
     demoDismissed: false,
     sessions: [],
-    focus: null
+    focus: null,
+    notes: [],
+    collections: [],
+    reminder: { on: false, time: "21:00" }
   };
 }
 let S = defaultState();
@@ -631,6 +699,7 @@ function save() {
     const ok = await storePut(S);
     if (!ok) toast("Não consegui salvar. Faça um backup em Ajustes.");
     if (typeof cloudOn === "function" && cloudOn() && !S.demo) { CLOUD.dirty = true; cloudSave(); cloudSchedule(); }
+    if (S.reminder && S.reminder.on && typeof reminderSoon === "function") reminderSoon();
   }, 120);
 }
 
@@ -656,6 +725,16 @@ function goalMonth(y, m) {
   if (g.overrides && g.overrides[m + 1] != null) return g.overrides[m + 1];
   return g.month || 0;
 }
+// avisa quando a meta mensal, repetida por 12 meses, fica muito longe da anual (só avisa; a decisão é do leitor)
+function goalMismatch(year, month) {
+  if (!year || !month) return null;
+  const suggest = Math.max(1, Math.ceil(year / 12));
+  if (month === suggest) return null;
+  const proj = month * 12;
+  if (proj > year * 1.5) return { suggest, text: `Com ${plural(month, "livro", "livros")} por mês, você chegaria a cerca de <b>${fmtN(proj)} no ano</b>, bem acima da sua meta anual de ${fmtN(year)}. Quer ajustar a meta mensal?` };
+  if (proj < year / 1.5) return { suggest, text: `Com ${plural(month, "livro", "livros")} por mês, você chegaria a cerca de <b>${fmtN(proj)} no ano</b>, abaixo da sua meta anual de ${fmtN(year)}. Quer ajustar a meta mensal?` };
+  return null;
+}
 function setGoal(y, patch) {
   S.goals[y] = Object.assign({ year: 0, month: 0, overrides: {} }, S.goals[y] || {}, patch);
   save();
@@ -674,6 +753,9 @@ function addLog(book, delta, date) {
   S.log.push(entry);
 }
 
+const logDeltaLabel = (b, l) => isKindle(b) ? `${l.pct > 0 ? "+" : ""}${fmtN(l.pct, 1)}%` : `${l.pages > 0 ? "+" : ""}${fmtN(l.pages)} p.`;
+// só a atualização mais recente pode ser desfeita, e não em livro já concluído (aí o caminho é mudar o status)
+const canUndoLog = b => b.status !== "lido" && S.log.some(l => l.bookId === b.id);
 function setProgress(book, value) {
   const max = maxProg(book);
   let v = Math.max(0, Number(value) || 0);
@@ -1024,14 +1106,17 @@ function openLayer(html, { full = false, onClose, onMount } = {}) {
     enableSwipeDown(el.querySelector(".sheet"), el.querySelector(".scrim"), entry);
   }
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("open")));
-  if (historyOK) { try { history.pushState({ layer: stack.length }, ""); } catch (e) { historyOK = false; } }
+  if (historyOK) {
+    try { if (dialEntry) { dialEntry = false; history.replaceState({ layer: stack.length }, ""); } else history.pushState({ layer: stack.length }, ""); }
+    catch (e) { historyOK = false; }
+  }
   if (onMount) onMount(el.querySelector(full ? ".full" : ".sheet"));
   return el;
 }
 /* Arrastar a folha para baixo para fechar (de qualquer ponto, quando ela está rolada até o topo) */
 function enableSwipeDown(sheet, scrim, entry) {
   let startY = 0, startX = 0, lastY = 0, lastT = 0, vel = 0, dy = 0, eligible = false, dragging = false;
-  const NO_DRAG = "input, textarea, select, .chip-row, .stepper, .results";
+  const NO_DRAG = "input, textarea, select, .chip-row, .coll-row, .stepper, .results, .pick-list";
   sheet.addEventListener("touchstart", e => {
     if (e.touches.length !== 1 || entry.closing) { eligible = false; return; }
     const t = e.touches[0];
@@ -1088,7 +1173,38 @@ function closeLayer() {
   if (historyOK) { try { history.back(); return; } catch (e) { historyOK = false; } }
   removeTop();
 }
-window.addEventListener("popstate", () => { if (stack.length) removeTop(); });
+window.addEventListener("popstate", () => {
+  if (dialOpen) { setDial(false); dialEntry = false; return; }
+  if (stack.length) removeTop();
+});
+
+/* Botão + com menu: Livro e Anotações */
+let dialOpen = false, dialEntry = false;
+function setDial(on) {
+  dialOpen = on;
+  $("#dial").classList.toggle("on", on);
+  $("#dial-scrim").classList.toggle("on", on);
+  $("#dial").setAttribute("aria-hidden", on ? "false" : "true");
+  $$("#dial button").forEach(b => b.tabIndex = on ? 0 : -1);
+  $("#fab").setAttribute("aria-expanded", on ? "true" : "false");
+  $("#fab").setAttribute("aria-label", on ? "Fechar" : "Adicionar");
+}
+function openDial() {
+  if (dialOpen) return;
+  setDial(true);
+  if (historyOK) { try { history.pushState({ dial: 1 }, ""); dialEntry = true; } catch (e) { historyOK = false; } }
+}
+function closeDial() {
+  if (!dialOpen) return;
+  if (dialEntry && historyOK) { try { history.back(); return; } catch (e) { historyOK = false; } }
+  setDial(false);
+}
+/* escolhe uma opção: a folha aberta em seguida ocupa a mesma entrada do histórico */
+function dialPick(fn) {
+  setDial(false);
+  fn();
+  dialEntry = false;
+}
 
 function inlineConfirm(container, { text, yes = "Confirmar", no = "Cancelar", danger = false }) {
   return new Promise(res => {
@@ -1111,6 +1227,7 @@ function inlineConfirm(container, { text, yes = "Confirmar", no = "Cancelar", da
    ===================================================================== */
 function setTab(t) {
   tab = t;
+  $("#fab").classList.remove("away"); lastScrollY = 0;
   $$(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
   render();
   window.scrollTo(0, 0);
@@ -1231,13 +1348,19 @@ function readingItem(b) {
   </div>`;
 }
 
-let shelfFilter = "todos", shelfQuery = "";
+let shelfFilter = "todos", shelfQuery = "", shelfColl = null;
 function viewEstante() {
   const counts = { todos: S.books.length };
   for (const k of Object.keys(STATUS)) counts[k] = S.books.filter(b => b.status === k).length;
   const q = shelfQuery.trim().toLowerCase();
-  let list = S.books.filter(b => (shelfFilter === "todos" || b.status === shelfFilter) && (!q || (b.title + " " + b.authors + " " + (b.isbn || "")).toLowerCase().includes(q)));
-  list.sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.updatedAt || 0) - (a.updatedAt || 0));
+  const coll = shelfColl ? collById(shelfColl) : null;
+  if (shelfColl && !coll) shelfColl = null;
+  let list = S.books.filter(b => (shelfFilter === "todos" || b.status === shelfFilter) && (!coll || coll.bookIds.includes(b.id)) && (!q || (b.title + " " + b.authors + " " + (b.isbn || "")).toLowerCase().includes(q)));
+  if (coll) list.sort((a, b) => coll.bookIds.indexOf(a.id) - coll.bookIds.indexOf(b.id)); // ordem em que entraram na coleção
+  else list.sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.updatedAt || 0) - (a.updatedAt || 0));
+  const colls = collsAll();
+  const collChips = colls.map(c => `<button class="chip" data-coll="${c.id}" aria-pressed="${shelfColl === c.id}">${esc(c.name)}<span class="c num">${c.bookIds.filter(bookById).length}</span></button>`).join("")
+    + `<button class="chip new" data-newcoll>+ ${colls.length ? "Nova" : "Criar coleção"}</button>`;
   const chips = [["todos", "Todos"], ...STATUS_ORDER.map(k => [k, STATUS[k]])]
     .map(([k, l]) => `<button class="chip" data-filter="${k}" aria-pressed="${shelfFilter === k}">${l}<span class="c num">${counts[k]}</span></button>`).join("");
   return `
@@ -1246,6 +1369,8 @@ function viewEstante() {
     <h2 style="font-size:26px">Estante</h2>
     <input class="input" id="shelf-q" type="search" placeholder="Buscar por título, autor ou ISBN" value="${esc(shelfQuery)}" autocomplete="off">
     <div class="chip-row" role="group" aria-label="Filtrar por status">${chips}</div>
+    ${S.books.length ? `<div class="coll-row" role="group" aria-label="Coleções">${collChips}</div>` : ""}
+    ${coll ? `<div class="coll-head"><span style="min-width:0;display:flex;flex-direction:column"><span class="eyebrow">Coleção</span><b>${esc(coll.name)}</b></span><span style="display:flex;gap:14px;flex:none"><button class="link" data-managecoll="${coll.id}">Gerenciar</button><button class="link" data-coll="${coll.id}">Fechar</button></span></div>` : ""}
   </section>
   <section>
     ${list.length ? `<div class="shelf">${list.map(b => `
@@ -1255,7 +1380,7 @@ function viewEstante() {
         <span class="a">${esc(b.authors || "")}</span>
         ${(b.status === "lendo" || b.status === "relendo") ? `<div class="bar"><i style="width:${pct(b)}%"></i></div>` : `<span><span class="pill st-${b.status}">${STATUS[b.status]}</span></span>`}
       </button>`).join("")}</div>` :
-      `<div class="empty"><h3>${q ? "Não está na sua estante" : S.books.length ? "Nada por aqui" : "Sua estante está vazia"}</h3><p>${q ? `Nenhum livro seu combina com “${esc(shelfQuery.trim())}”.` : S.books.length ? "Nenhum livro com esse filtro." : "Cadastre o primeiro livro pelo título, autor ou ISBN."}</p>${q ? `<button class="btn btn-primary" data-online="${esc(shelfQuery.trim())}">Buscar “${esc(shelfQuery.trim())}” online</button>` : S.books.length ? "" : `<button class="btn btn-primary" data-act="add">Cadastrar livro</button>`}</div>`}
+      `<div class="empty"><h3>${q ? "Não está na sua estante" : S.books.length ? "Nada por aqui" : "Sua estante está vazia"}</h3><p>${q ? `Nenhum livro seu combina com “${esc(shelfQuery.trim())}”.` : S.books.length ? (coll && !coll.bookIds.filter(bookById).length ? "Esta coleção ainda está vazia. Toque em Gerenciar para adicionar livros." : "Nenhum livro com esse filtro.") : "Cadastre o primeiro livro pelo título, autor ou ISBN."}</p>${q ? `<button class="btn btn-primary" data-online="${esc(shelfQuery.trim())}">Buscar “${esc(shelfQuery.trim())}” online</button>` : S.books.length ? "" : `<button class="btn btn-primary" data-act="add">Cadastrar livro</button>`}</div>`}
   </section>`;
 }
 
@@ -1272,15 +1397,6 @@ function perfMonth() {
   const now = new Date();
   const isFuture = y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth());
   const isCurrent = y === now.getFullYear() && m === now.getMonth();
-  // páginas por dia
-  const nd = daysInMonth(y, m);
-  const perDay = Array(nd).fill(0);
-  for (const l of logsIn(key)) perDay[parseISO(l.date).getDate() - 1] += Math.max(0, l.pages || 0);
-  const maxD = Math.max(10, ...perDay);
-  const W = 340, H = 120, bw = W / nd;
-  const bars = perDay.map((v, i) => `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - 18 - v / maxD * (H - 30)).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${(v / maxD * (H - 30)).toFixed(1)}" rx="1.5" fill="${v ? "var(--accent)" : "var(--paper-deep)"}"/>`).join("");
-  const ticks = [1, 10, 20, nd].map(dd => `<text x="${((dd - .5) * bw).toFixed(1)}" y="${H - 4}" text-anchor="middle">${dd}</text>`).join("");
-  const bestDay = perDay.reduce((bi, v, i, a) => v > a[bi] ? i : bi, 0);
   const cal = readingDays(key);
   const daysRead = Object.keys(cal).length;
 
@@ -1304,10 +1420,6 @@ function perfMonth() {
   </section>
   ${d.progressed.length ? `<section><div class="sec-head"><h2>Também avançou em</h2></div><div class="prog-list">${d.progressed.map(p => `
       <button class="prog-item shelf-item" style="display:grid" data-open="${p.book.id}"><img class="cover" src="${coverSrc(p.book)}" alt=""><span style="min-width:0"><span class="t" style="display:block">${esc(p.book.title)}</span><span class="d">agora em ${fmtN(pct(p.book))}%</span></span><span class="v num">+${p.pages ? fmtN(p.pages) + " p." : fmtN(p.pct) + "%"}</span></button>`).join("")}</div></section>` : ""}
-  <section>
-    <div class="sec-head"><h2>Páginas por dia</h2>${d.pages ? `<span class="muted small num">melhor dia: ${bestDay + 1} (${fmtN(perDay[bestDay])} p.)</span>` : ""}</div>
-    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Páginas lidas por dia em ${MESES[m]}">${bars}${ticks}</svg>
-  </section>
   ${hasActivity(key) ? `<button class="btn btn-primary" data-summary="month:${key}">Ver resumo e compartilhar</button>` : ""}`;
 }
 /* =====================================================================
@@ -1478,12 +1590,19 @@ function openBook(id) {
       ${readingSpan(b) ? `<div><span>Duração</span><span class="num">${readingSpan(b)}</span></div>` : ""}
     </div><div class="start-slot"></div></div>` : ""}
     ${bookTimeBlock(b)}
+    ${bookCollBlock(b)}
+    ${bookNotesBlock(b)}
     ${(b.finishes || []).length ? `<div class="field"><span>Concluído em</span><div class="log">${b.finishes.slice().reverse().map((f, i) => `<div><span>${fmtDate(f)}</span><span style="display:flex;gap:14px"><button class="link" data-sharefin="${b.finishes[b.finishes.length - 1 - i]}">Compartilhar</button><button class="link" data-editfin="${b.finishes.length - 1 - i}">Alterar data</button></span></div>`).join("")}</div>${b.status === "lido" ? `<button class="btn btn-soft" data-sharefin="${b.finishes.slice().sort().pop()}" style="margin-top:4px">Compartilhar conquista</button>` : ""}</div>` : ""}
-    ${logs.length ? `<div class="field"><span>Últimas atualizações</span><div class="log">${logs.map(l => `<div class="num"><span>${fmtDateShort(l.date)}</span><span>${isKindle(b) ? `${l.pct > 0 ? "+" : ""}${fmtN(l.pct, 1)}%` : `${l.pages > 0 ? "+" : ""}${fmtN(l.pages)} p.`}</span></div>`).join("")}</div></div>` : ""}
+    ${logs.length ? `<div class="field"><span>Últimas atualizações</span><div class="log">${logs.map((l, i) => `<div class="num"><span>${fmtDateShort(l.date)}</span><span style="display:flex;gap:14px;align-items:baseline">${i === 0 && canUndoLog(b) ? `<button class="link" data-undolog="${l.id}" style="padding:0">Desfazer</button>` : ""}<span>${logDeltaLabel(b, l)}</span></span></div>`).join("")}</div><div class="undo-slot"></div></div>` : ""}
     <div class="btn-row"><button class="btn btn-soft" data-edit="${b.id}">Editar dados</button><button class="btn btn-danger" data-del="${b.id}">Excluir</button></div>
     <div class="confirm-slot"></div>`;
   openLayer(html, {
     onMount: sh => {
+      sh._redraw = () => {
+        if (!bookById(b.id)) return;
+        const f = $(".bnotes", sh); if (f) f.outerHTML = bookNotesBlock(b);
+        const c = $(".bcolls", sh); if (c) c.outerHTML = bookCollBlock(b);
+      };
       sh.addEventListener("click", async e => {
         const st = e.target.closest("[data-st]");
         if (st) {
@@ -1540,15 +1659,43 @@ function openBook(id) {
           };
           return;
         }
+        const tg = e.target.closest("[data-togcoll]");
+        if (tg) {
+          const c = collById(tg.dataset.togcoll); if (!c) return;
+          const on = c.bookIds.includes(b.id);
+          c.bookIds = on ? c.bookIds.filter(x => x !== b.id) : [...c.bookIds, b.id];
+          save(); render(); sh._redraw(); toast(on ? `Saiu de “${c.name}”` : `Adicionado a “${c.name}”`);
+          return;
+        }
+        if (e.target.closest("[data-bnewcoll]")) { openCollName(null, c => { c.bookIds.push(b.id); save(); render(); sh._redraw(); toast(`Adicionado a “${c.name}”`); }); return; }
+        if (e.target.closest("[data-newnote]")) { openNoteEditor(null, { bookIds: [b.id] }); return; }
+        const nn = e.target.closest("[data-note]"); if (nn) { openNoteEditor(nn.dataset.note); return; }
+        if (e.target.closest("[data-allnotes]")) { openNotes(b.id); return; }
+        const ul = e.target.closest("[data-undolog]");
+        if (ul) {
+          const l = S.log.find(x => x.id === ul.dataset.undolog);
+          if (!l) return;
+          const delta = isKindle(b) ? (l.pct || 0) : (l.pages || 0);
+          const after = Math.max(0, (b.progress || 0) - delta);
+          const ok = await inlineConfirm($(".undo-slot", sh), { text: `Apagar o registro de <b>${logDeltaLabel(b, l)}</b> em ${fmtDateShort(l.date)}? O livro volta para ${isKindle(b) ? `${fmtN(after, 1)}%` : `a página ${fmtN(after)}`}, e esse registro sai das estatísticas.`, yes: "Apagar registro", danger: true });
+          if (!ok) return;
+          S.log = S.log.filter(x => x.id !== l.id);
+          b.progress = isKindle(b) ? Math.round(after * 10) / 10 : Math.round(after);
+          b.updatedAt = Date.now();
+          save(); render(); closeLayer(); setTimeout(() => openBook(b.id), 300); toast("Registro apagado");
+          return;
+        }
         if (e.target.closest("[data-update]")) { openUpdate(b.id); return; }
         if (e.target.closest("[data-focus]")) { closeLayer(); setTimeout(() => openFocus(b.id), 300); return; }
         if (e.target.closest("[data-edit]")) { closeLayer(); setTimeout(() => openAdd(b), 300); return; }
         if (e.target.closest("[data-del]")) {
-          const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Excluir <b>${esc(b.title)}</b> e todo o histórico de leitura dele? Isso não pode ser desfeito.`, yes: "Excluir", danger: true });
+          const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Excluir <b>${esc(b.title)}</b> e todo o histórico de leitura dele? Isso não pode ser desfeito.${notesOf(b.id).length ? " Suas anotações continuam guardadas, só deixam de estar ligadas a ele." : ""}`, yes: "Excluir", danger: true });
           if (!ok) return;
           S.books = S.books.filter(x => x.id !== b.id);
           S.log = S.log.filter(l => l.bookId !== b.id);
           S.sessions = (S.sessions || []).filter(x => x.bookId !== b.id);
+          collsAll().forEach(c => { c.bookIds = c.bookIds.filter(x => x !== b.id); });
+          (S.notes || []).forEach(n => { n.bookIds = (n.bookIds || []).filter(x => x !== b.id); if (!n.bookIds.length) delete n.page; });
           if (S.focus && S.focus.bookId === b.id) { stopFocusSideEffects(); S.focus = null; }
           save(); closeLayer(); render(); toast("Livro excluído");
         }
@@ -1614,6 +1761,258 @@ function openUpdate(id) {
           }
           toast("Progresso salvo");
           closeLayer();
+        }
+      });
+    }
+  });
+}
+
+
+/* =====================================================================
+   Coleções: agrupamentos criados pelo leitor (um livro pode estar em várias)
+   ===================================================================== */
+const collsAll = () => (S.collections || (S.collections = []));
+const collById = id => collsAll().find(c => c.id === id);
+function bookCollBlock(b) {
+  const cs = collsAll();
+  return `<div class="field bcolls"><span>Coleções <small class="muted">(opcional)</small></span>
+    <div class="pick-chips">${cs.map(c => { const on = c.bookIds.includes(b.id); return `<button class="chip" aria-pressed="${on}" data-togcoll="${c.id}">${on ? "✓ " : ""}${esc(c.name)}</button>`; }).join("")}<button class="chip" data-bnewcoll style="color:var(--accent);border-style:dashed">+ Nova coleção</button></div>
+  </div>`;
+}
+// criar (c = null) ou renomear uma coleção
+function openCollName(c, done) {
+  const html = `
+    <div class="sheet-head"><div><span class="eyebrow">${c ? "Renomear" : "Nova coleção"}</span><h2>${c ? esc(c.name) : "Como vai se chamar?"}</h2></div></div>
+    <label class="field"><span>Nome da coleção</span><input class="input" id="c-name" maxlength="40" value="${c ? esc(c.name) : ""}" placeholder="ex.: Clássicos brasileiros, Para as férias"></label>
+    <div class="btn-row"><button class="btn btn-soft" data-x>Cancelar</button><button class="btn btn-primary" data-ok>${c ? "Salvar" : "Criar coleção"}</button></div>`;
+  openLayer(html, {
+    onMount: sh => {
+      const inp = $("#c-name", sh);
+      setTimeout(() => inp.focus({ preventScroll: true }), 320);
+      const ok = () => {
+        const name = inp.value.replace(/\s+/g, " ").trim();
+        if (!name) { toast("Dê um nome para a coleção"); inp.focus(); return; }
+        if (collsAll().some(x => x !== c && x.name.toLowerCase() === name.toLowerCase())) { toast("Você já tem uma coleção com esse nome"); return; }
+        let col = c;
+        if (col) col.name = name;
+        else { col = { id: uid(), name, bookIds: [], createdAt: Date.now() }; collsAll().push(col); }
+        save(); closeLayer();
+        setTimeout(() => { if (done) done(col); refreshUnder(); render(); if (!c) toast("Coleção criada"); }, 300);
+      };
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok(); } });
+      sh.addEventListener("click", e => { if (e.target.closest("[data-x]")) closeLayer(); if (e.target.closest("[data-ok]")) ok(); });
+    }
+  });
+}
+function openCollection(id) {
+  const c = collById(id); if (!c) return;
+  let adding = false, q = "";
+  const draw = sh => {
+    if (!collById(id)) return;
+    const books = c.bookIds.map(bookById).filter(Boolean);
+    const ql = q.trim().toLowerCase();
+    const out = S.books.filter(b => !c.bookIds.includes(b.id) && (!ql || (b.title + " " + (b.authors || "")).toLowerCase().includes(ql)))
+      .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+    $("h2", sh).textContent = c.name;
+    $(".coll-count", sh).textContent = books.length ? plural(books.length, "livro", "livros") : "Coleção vazia";
+    $(".coll-body", sh).innerHTML = `
+      ${books.length ? `<div class="coll-list">${books.map(b => `<div><span>${esc(b.title)}</span><button class="x-btn" data-rm="${b.id}" aria-label="Tirar ${esc(b.title)} da coleção">×</button></div>`).join("")}</div>` : `<p class="muted small" style="margin:0">Nenhum livro ainda. Adicione abaixo ou pela página de cada livro.</p>`}
+      ${adding ? `<input class="input" id="c-q" placeholder="Procurar na estante" value="${esc(q)}"><div class="pick-list">${out.length ? out.map(b => `<button data-addb="${b.id}"><span>+ ${esc(b.title)}</span><small class="muted">${STATUS[b.status]}</small></button>`).join("") : `<button disabled><span class="muted">${S.books.length ? "Nenhum outro livro encontrado" : "Sua estante está vazia"}</span></button>`}</div><button class="link" data-cdone style="align-self:flex-start">Pronto</button>`
+        : `<button class="btn btn-soft" data-cadd>Adicionar livros</button>`}`;
+    const qi = $("#c-q", sh);
+    if (qi) qi.addEventListener("input", () => { q = qi.value; const pos = qi.selectionStart; draw(sh); const q2 = $("#c-q", sh); q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} });
+  };
+  const html = `
+    <div class="sheet-head"><div style="min-width:0"><span class="eyebrow coll-count"></span><h2 style="overflow-wrap:anywhere"></h2></div><button class="link" data-cren>Renomear</button></div>
+    <div class="coll-body" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div class="confirm-slot"></div>
+    <button class="btn btn-danger" data-cdel>Apagar coleção</button>`;
+  openLayer(html, {
+    onMount: sh => {
+      draw(sh);
+      sh._redraw = () => draw(sh);
+      sh.addEventListener("click", async e => {
+        const rm = e.target.closest("[data-rm]"); if (rm) { c.bookIds = c.bookIds.filter(x => x !== rm.dataset.rm); save(); render(); draw(sh); return; }
+        const ad = e.target.closest("[data-addb]"); if (ad) { c.bookIds.push(ad.dataset.addb); save(); render(); draw(sh); toast("Adicionado"); return; }
+        if (e.target.closest("[data-cadd]")) { adding = true; draw(sh); setTimeout(() => { const qi = $("#c-q", sh); qi && qi.focus({ preventScroll: true }); }, 50); return; }
+        if (e.target.closest("[data-cdone]")) { adding = false; q = ""; draw(sh); return; }
+        if (e.target.closest("[data-cren]")) { openCollName(c); return; }
+        if (e.target.closest("[data-cdel]")) {
+          const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Apagar a coleção <b>${esc(c.name)}</b>? Os livros continuam na sua estante.`, yes: "Apagar coleção", danger: true });
+          if (!ok) return;
+          S.collections = collsAll().filter(x => x.id !== c.id);
+          if (shelfColl === c.id) shelfColl = null;
+          save(); closeLayer(); render(); setTimeout(refreshUnder, 30); toast("Coleção apagada");
+        }
+      });
+    }
+  });
+}
+
+/* =====================================================================
+   Anotações (título opcional, livros opcionais, página quando há um livro)
+   ===================================================================== */
+const notesAll = () => (S.notes || (S.notes = []));
+const notesOf = bookId => notesAll().filter(n => (n.bookIds || []).includes(bookId));
+const byNewest = (a, c) => c.createdAt - a.createdAt;
+function fmtStamp(ts, long) {
+  const d = new Date(ts);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (long) return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} · ${hm}`;
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return `${d.getDate()} ${MESES_C[d.getMonth()]}${sameYear ? "" : ` ${d.getFullYear()}`} · ${hm}`;
+}
+function fmtStampTitle(ts) {
+  const d = new Date(ts);
+  return `${d.getDate()} de ${MESES[d.getMonth()]}${d.getFullYear() === new Date().getFullYear() ? "" : ` de ${d.getFullYear()}`}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+// sem título, a anotação é chamada pela data e hora em que foi salva pela primeira vez
+const noteTitle = n => (n.title || "").trim() || `Anotação de ${fmtStamp(n.createdAt, true)}`;
+function noteBooksLine(n, skipId) {
+  const bs = (n.bookIds || []).filter(id => id !== skipId).map(bookById).filter(Boolean);
+  if (!bs.length) return "";
+  const names = bs.map(b => b.title);
+  const page = bs.length === 1 && n.page != null && n.page !== "" ? ` · ${isKindle(bs[0]) ? `${fmtN(n.page, 1)}%` : `p. ${fmtN(n.page)}`}` : "";
+  return `<div class="note-books">${esc(names.join(" · "))}${page}</div>`;
+}
+function noteCard(n, skipId) {
+  const hasTitle = !!(n.title || "").trim();
+  return `<button class="note" data-note="${n.id}">
+    <div class="note-top">${hasTitle ? `<b>${esc(n.title.trim())}</b><time>${fmtStamp(n.createdAt)}</time>` : `<b class="auto">${fmtStampTitle(n.createdAt)}</b>`}</div>
+    ${n.text ? `<p>${esc(n.text)}</p>` : ""}
+    ${noteBooksLine(n, skipId)}
+  </button>`;
+}
+const PLUS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+function bookNotesBlock(b) {
+  const ns = notesOf(b.id).sort(byNewest);
+  return `<div class="field bnotes"><div class="sec-head" style="margin:0"><span style="font-size:13.5px;font-weight:600;color:var(--ink-soft)">Anotações${ns.length ? ` · ${ns.length}` : ""}</span><button class="link" data-newnote>Nova anotação</button></div>
+    ${ns.length ? `<div class="notes">${ns.slice(0, 2).map(n => noteCard(n, b.id)).join("")}</div>${ns.length > 2 ? `<button class="link" data-allnotes style="align-self:flex-start">Ver todas as ${ns.length}</button>` : ""}` : `<p class="muted small" style="margin:0">O que você pensou ou sentiu lendo este livro? Fica só com você.</p>`}
+  </div>`;
+}
+
+function openNotes(bookId) {
+  const draw = sh => {
+    const b = bookId && bookById(bookId);
+    const ns = (b ? notesOf(bookId) : notesAll()).slice().sort(byNewest);
+    $(".notes-body", sh).innerHTML = `
+      ${b ? `<div class="note-filter"><span>De <b>${esc(b.title)}</b></span><button class="link" data-nfall>Ver todas</button></div>` : ""}
+      ${ns.length ? `<div class="notes">${ns.map(n => noteCard(n, b ? b.id : null)).join("")}</div>`
+        : `<div class="empty"><h3>${b ? "Nenhuma anotação deste livro" : "Nenhuma anotação ainda"}</h3><p>Registre o que pensou, sentiu ou quer lembrar das suas leituras. Pode ser sobre um livro, vários ou nenhum.</p><button class="btn btn-primary" data-nnew>Nova anotação</button></div>`}`;
+    $(".notes-count", sh).textContent = ns.length ? plural(ns.length, "anotação", "anotações") : "";
+  };
+  const html = `
+    <div class="sheet-head"><div><span class="eyebrow notes-count"></span><h2>Anotações</h2></div><button class="round-btn" data-nnew aria-label="Nova anotação">${PLUS_SVG}</button></div>
+    <div class="notes-body" style="display:flex;flex-direction:column;gap:14px"></div>`;
+  openLayer(html, {
+    onMount: sh => {
+      draw(sh);
+      sh._redraw = () => draw(sh);
+      sh.addEventListener("click", e => {
+        if (e.target.closest("[data-nnew]")) { openNoteEditor(null, { bookIds: bookId ? [bookId] : defaultNoteBooks() }); return; }
+        if (e.target.closest("[data-nfall]")) { bookId = null; draw(sh); return; }
+        const n = e.target.closest("[data-note]"); if (n) openNoteEditor(n.dataset.note);
+      });
+    }
+  });
+}
+// com um único livro em leitura, ele já vem marcado
+function defaultNoteBooks() {
+  const r = S.books.filter(b => b.status === "lendo" || b.status === "relendo");
+  return r.length === 1 ? [r[0].id] : [];
+}
+let noteDraft = null; // rascunho de anotação nova fechada sem salvar
+function refreshUnder() {
+  // atualiza as folhas abertas por baixo (lista de anotações ou livro)
+  stack.forEach(en => { const sh = en.el.querySelector(".sheet"); if (sh && sh._redraw) sh._redraw(); });
+}
+function openNoteEditor(noteId, preset = {}) {
+  const existing = noteId ? notesAll().find(n => n.id === noteId) : null;
+  if (noteId && !existing) return;
+  let fromDraft = false;
+  let n;
+  if (existing) n = { ...existing, bookIds: [...(existing.bookIds || [])] };
+  else if (noteDraft && !preset.fresh) { n = { ...noteDraft, bookIds: [...noteDraft.bookIds] }; fromDraft = true; }
+  else n = { id: uid(), title: "", text: "", bookIds: preset.bookIds ? [...preset.bookIds] : [], page: null };
+  let saved = false, showAll = false, q = "";
+  const prog = b => b ? (isKindle(b) ? Math.round((b.progress || 0) * 10) / 10 : (b.progress || 0)) : "";
+  if (!existing && n.bookIds.length === 1 && (n.page == null || n.page === "")) n.page = prog(bookById(n.bookIds[0])) || null;
+  const reading = () => S.books.filter(b => b.status === "lendo" || b.status === "relendo");
+  const html = `
+    <div class="sheet-head"><div><span class="eyebrow">${existing ? `Criada em ${fmtStamp(existing.createdAt, true)}` : "Nova anotação"}</span><h2>${existing ? "Editar anotação" : "O que ficou da leitura?"}</h2></div></div>
+    <label class="field"><span>Título <small class="muted">(opcional)</small></span><input class="input" id="n-title" maxlength="120" value="${esc(n.title)}" placeholder="Sem título, usamos a data e a hora"></label>
+    <label class="field"><span>Anotação</span><textarea class="input" id="n-text" placeholder="Um pensamento, um sentimento, um trecho que marcou…">${esc(n.text)}</textarea></label>
+    <div class="field"><span>Livros <small class="muted">(opcional, pode ser mais de um)</small></span><div class="n-books" style="display:flex;flex-direction:column;gap:10px"></div></div>
+    <div class="n-page"></div>
+    <div class="btn-row"><button class="btn btn-soft" data-ncancel>Cancelar</button><button class="btn btn-primary" data-nsave>Salvar</button></div>
+    ${existing ? `<button class="btn btn-danger" data-ndel>Apagar anotação</button>` : ""}
+    <div class="confirm-slot"></div>`;
+  let grab = () => {};
+  openLayer(html, {
+    onClose: () => {
+      if (saved || existing) { if (!existing && saved) noteDraft = null; return; }
+      grab();
+      noteDraft = (n.text.trim() || n.title.trim()) ? { ...n, bookIds: [...n.bookIds] } : null;
+      if (noteDraft) setTimeout(() => toast("Rascunho guardado. Ele volta quando você criar uma nova anotação."), 280);
+    },
+    onMount: sh => {
+      const grabFrom = () => { n.title = $("#n-title", sh).value; n.text = $("#n-text", sh).value; const pg = $("#n-pg", sh); if (pg) n.page = pg.value === "" ? null : Number(pg.value); };
+      grab = grabFrom;
+      const drawBooks = () => {
+        const sel = n.bookIds.map(bookById).filter(Boolean);
+        const sug = reading().filter(b => !n.bookIds.includes(b.id));
+        const chips = [...sel.map(b => `<button class="chip" aria-pressed="true" data-nb="${b.id}">✓ ${esc(b.title)}</button>`),
+          ...sug.map(b => `<button class="chip" aria-pressed="false" data-nb="${b.id}">${esc(b.title)}</button>`)].join("");
+        const ql = q.trim().toLowerCase();
+        const all = S.books.slice().sort((a, c) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(c.status) || a.title.localeCompare(c.title, "pt-BR"))
+          .filter(b => !ql || (b.title + " " + (b.authors || "")).toLowerCase().includes(ql));
+        $(".n-books", sh).innerHTML = (chips ? `<div class="pick-chips">${chips}</div>` : (S.books.length ? "" : `<p class="muted small" style="margin:0">Sua estante está vazia. A anotação fica sem livro.</p>`))
+          + (S.books.length ? (showAll
+            ? `<input class="input" id="n-q" placeholder="Procurar na estante" value="${esc(q)}"><div class="pick-list">${all.length ? all.map(b => `<button data-nb="${b.id}" aria-pressed="${n.bookIds.includes(b.id)}"><span>${n.bookIds.includes(b.id) ? "✓ " : ""}${esc(b.title)}</span><small class="muted">${STATUS[b.status]}</small></button>`).join("") : `<button disabled><span class="muted">Nenhum livro encontrado</span></button>`}</div><button class="link" data-nless style="align-self:flex-start">Fechar lista</button>`
+            : `<button class="link" data-nmore style="align-self:flex-start">Escolher outro livro da estante</button>`) : "");
+        const qi = $("#n-q", sh);
+        if (qi) qi.addEventListener("input", () => { q = qi.value; const pos = qi.selectionStart; drawBooks(); const q2 = $("#n-q", sh); q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} });
+        drawPage();
+      };
+      const drawPage = () => {
+        const b = n.bookIds.length === 1 ? bookById(n.bookIds[0]) : null;
+        $(".n-page", sh).innerHTML = b ? `<label class="field"><span>${isKindle(b) ? "Em que porcentagem?" : "Em que página?"} <small class="muted">(opcional)</small></span><input class="input" id="n-pg" type="number" inputmode="${isKindle(b) ? "decimal" : "numeric"}" min="0" ${maxProg(b) ? `max="${maxProg(b)}"` : ""} step="${isKindle(b) ? "0.1" : "1"}" value="${n.page ?? ""}" style="max-width:180px"></label>` : "";
+      };
+      drawBooks();
+      if (fromDraft) toast("Continuando o rascunho que você não salvou");
+      if (!existing) setTimeout(() => { const t = $("#n-text", sh); if (t && !n.text) t.focus({ preventScroll: true }); }, 320);
+      sh.addEventListener("click", async e => {
+        const nb = e.target.closest("[data-nb]");
+        if (nb) {
+          grabFrom();
+          const id = nb.dataset.nb;
+          const had = n.bookIds.length === 1 ? n.bookIds[0] : null;
+          n.bookIds = n.bookIds.includes(id) ? n.bookIds.filter(x => x !== id) : [...n.bookIds, id];
+          if (n.bookIds.length === 1 && n.bookIds[0] !== had) n.page = prog(bookById(n.bookIds[0])) || null;
+          if (n.bookIds.length !== 1) n.page = null;
+          drawBooks(); return;
+        }
+        if (e.target.closest("[data-nmore]")) { grabFrom(); showAll = true; drawBooks(); setTimeout(() => { const qi = $("#n-q", sh); qi && qi.focus({ preventScroll: true }); }, 50); return; }
+        if (e.target.closest("[data-nless]")) { grabFrom(); showAll = false; q = ""; drawBooks(); return; }
+        if (e.target.closest("[data-ncancel]")) { if (!existing) { noteDraft = null; saved = true; } closeLayer(); return; }
+        if (e.target.closest("[data-nsave]")) {
+          grabFrom();
+          if (!n.text.trim() && !n.title.trim()) { toast("Escreva algo antes de salvar"); $("#n-text", sh).focus(); return; }
+          const rec = { id: n.id, title: n.title.trim(), text: n.text.replace(/\s+$/, ""), bookIds: n.bookIds.filter(bookById), createdAt: existing ? existing.createdAt : Date.now(), updatedAt: Date.now() };
+          if (rec.bookIds.length === 1 && n.page != null && !Number.isNaN(n.page)) { const mx = maxProg(bookById(rec.bookIds[0])); rec.page = Math.max(0, mx ? Math.min(mx, n.page) : n.page); }
+          const list = notesAll();
+          const i = list.findIndex(x => x.id === rec.id);
+          if (i >= 0) list[i] = rec; else list.push(rec);
+          saved = true; noteDraft = null;
+          save(); closeLayer(); setTimeout(refreshUnder, 30); render();
+          toast(existing ? "Anotação atualizada" : "Anotação salva");
+          return;
+        }
+        if (e.target.closest("[data-ndel]")) {
+          const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Apagar <b>${esc(noteTitle(existing))}</b>? Isso não pode ser desfeito.`, yes: "Apagar", danger: true });
+          if (!ok) return;
+          S.notes = notesAll().filter(x => x.id !== existing.id);
+          saved = true; save(); closeLayer(); setTimeout(refreshUnder, 30); toast("Anotação apagada");
         }
       });
     }
@@ -1848,7 +2247,14 @@ function openSettings() {
     <div class="field"><span>Meta de ${y}: livros no ano</span><input class="input num" id="g-year" type="number" inputmode="numeric" min="0" value="${g.year || ""}" placeholder="ex.: 24"></div>
     <div class="field"><span>Meta mensal padrão: livros por mês</span><input class="input num" id="g-month" type="number" inputmode="numeric" min="0" value="${g.month || ""}" placeholder="ex.: 2"></div>
     <p class="muted small" style="margin:-8px 0 0">Você pode ajustar um mês específico na aba Desempenho. A meta é contada em livros concluídos; as páginas aparecem como acompanhamento.</p>
+    <div class="goal-slot"></div>
     <button class="btn btn-primary" data-savegoals>Salvar metas</button>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
+    <div class="field"><span>Lembrete de leitura</span>
+      ${isNative ? `<label class="toggle"><span><b>Me lembrar de ler</b><small>Um convite gentil no horário escolhido. Se você já leu no dia, ele não aparece.</small></span><input type="checkbox" id="rem-on" ${S.reminder && S.reminder.on ? "checked" : ""}><i aria-hidden="true"></i></label>
+      <label class="field" id="rem-time-wrap" ${S.reminder && S.reminder.on ? "" : "hidden"}><span>Horário</span><input class="input" type="time" id="rem-time" value="${esc((S.reminder && S.reminder.time) || "21:00")}" style="max-width:160px"></label>`
+      : `<p class="muted small" style="margin:0">Os lembretes precisam do app instalado no Android. No navegador e no iPhone, avisos agendados só funcionam com um servidor enviando a notificação, e o Marcador não tem servidor, justamente para seus dados ficarem só com você.</p>`}
+    </div>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
     <div class="field"><span>Backup na nuvem (GitHub)</span>
       <div class="cl-card" id="cl-box">${cloudBoxHTML()}</div>
@@ -1867,6 +2273,20 @@ function openSettings() {
       sh.addEventListener("change", e => {
         if (e.target.id === "cl-auto") { CLOUD.auto = e.target.checked; cloudSave(); if (CLOUD.auto && CLOUD.dirty) cloudSchedule(2000); }
       });
+      const remOn = $("#rem-on", sh), remTime = $("#rem-time", sh);
+      if (remOn) remOn.addEventListener("change", async () => {
+        S.reminder = Object.assign({ time: "21:00" }, S.reminder, { on: remOn.checked });
+        $("#rem-time-wrap", sh).hidden = !remOn.checked;
+        save();
+        const r = await scheduleReminders(true);
+        if (remOn.checked && r === "denied") { S.reminder.on = false; remOn.checked = false; $("#rem-time-wrap", sh).hidden = true; save(); toast("Permita as notificações do Marcador nas configurações do Android"); }
+        else toast(remOn.checked ? `Lembrete ligado para as ${S.reminder.time}` : "Lembrete desligado");
+      });
+      if (remTime) remTime.addEventListener("change", async () => {
+        if (!remTime.value) return;
+        S.reminder = Object.assign({}, S.reminder, { time: remTime.value });
+        save(); await scheduleReminders(); toast(`Lembrete às ${remTime.value}`);
+      });
       const nameIn = sh.querySelector("#g-name");
       nameIn.addEventListener("change", () => { S.name = nameIn.value.trim(); save(); render(); toast(S.name ? `Prazer, ${S.name}!` : "Nome removido"); });
       sh.addEventListener("click", async e => {
@@ -1877,7 +2297,17 @@ function openSettings() {
           return;
         }
         if (e.target.closest("[data-savegoals]")) {
-          setGoal(y, { year: Math.max(0, Math.round(Number($("#g-year", sh).value) || 0)), month: Math.max(0, Math.round(Number($("#g-month", sh).value) || 0)) });
+          const gy = Math.max(0, Math.round(Number($("#g-year", sh).value) || 0));
+          let gmv = Math.max(0, Math.round(Number($("#g-month", sh).value) || 0));
+          const w = goalMismatch(gy, gmv);
+          if (w) {
+            const btn = e.target.closest("[data-savegoals]");
+            btn.disabled = true;
+            const fix = await inlineConfirm($(".goal-slot", sh), { text: w.text, yes: `Usar ${plural(w.suggest, "livro", "livros")} por mês`, no: "Manter assim" });
+            btn.disabled = false;
+            if (fix) { gmv = w.suggest; $("#g-month", sh).value = gmv; }
+          }
+          setGoal(y, { year: gy, month: gmv });
           closeLayer(); render(); toast("Metas salvas");
         }
         if (e.target.closest("[data-cl-connect]")) { cloudConnect(sh); return; }
@@ -2204,13 +2634,13 @@ function openPrivacy() {
     <div class="sheet-head"><div><span class="eyebrow">Ajustes</span><h2>Privacidade e dados</h2></div></div>
     <div class="privacy">
       <section><h3>Seus dados ficam com você</h3>
-        <p>Livros, progresso, metas, sessões de leitura e o seu nome ficam guardados só neste aparelho. O criador do Marcador não recebe nenhuma dessas informações: o app não tem servidor, cadastro nem coleta de estatísticas.</p></section>
+        <p>Livros, progresso, metas, sessões de leitura, anotações, coleções e o seu nome ficam guardados só neste aparelho. O criador do Marcador não recebe nenhuma dessas informações: o app não tem servidor, cadastro nem coleta de estatísticas.</p></section>
       <section><h3>Backup na nuvem (opcional)</h3>
         <p>Se você ativar, uma cópia dos seus dados é salva num repositório privado <b>da sua própria conta</b> do GitHub, com um token que só você tem. O token fica guardado só neste aparelho e nunca vai para dentro do backup. ${cloudOn() ? `Hoje o backup está ligado e vai para <b>${esc(CLOUD.repo)}</b>.` : "Hoje o backup na nuvem está desligado."}</p></section>
       <section><h3>Busca de livros</h3>
         <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
       <section><h3>Compartilhar imagens</h3>
-        <p>Os cards e resumos são criados no próprio aparelho. Eles só saem dele quando você escolhe compartilhar, e vão para o app que você escolher.</p></section>
+        <p>Suas anotações só aparecem num card quando você escolhe uma delas na hora de compartilhar. Os cards e resumos são criados no próprio aparelho. Eles só saem dele quando você escolhe compartilhar, e vão para o app que você escolher.</p></section>
       <section><h3>Como apagar tudo</h3>
         <p>Use “Apagar todos os dados” em Ajustes. Se usar o backup na nuvem, apague também o repositório no seu GitHub e o token em Settings → Developer settings.</p></section>
     </div>
@@ -2584,7 +3014,8 @@ async function fontsReady() {
   fontsOK = true;
 }
 
-function openShareSheet({ head, drawFn, fileBase, shareTitle, alt, canHours = true, canProgress = false, quoteHint = "" }) {
+function openShareSheet({ head, drawFn, fileBase, shareTitle, alt, canHours = true, canProgress = false, quoteHint = "", notes = [] }) {
+  notes = notes.slice().sort(byNewest);
   let format = "stories", tone = currentTone();
   const prefs = Object.assign({ hours: true, progress: false }, S.sharePrefs || {});
   const opts = { hours: prefs.hours, progress: canProgress && prefs.progress, quote: "", quoteBy: "" };
@@ -2600,6 +3031,9 @@ function openShareSheet({ head, drawFn, fileBase, shareTitle, alt, canHours = tr
       <span class="eyebrow">Personalizar</span>
       ${canHours ? `<label class="toggle"><span><b>Mostrar horas de leitura</b><small>Tempo registrado no modo foco</small></span><input type="checkbox" id="sh-hours" ${opts.hours ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
       ${canProgress ? `<label class="toggle"><span><b>Mostrar livros em andamento</b><small>Os que tiveram progresso; abandonados ficam de fora</small></span><input type="checkbox" id="sh-prog" ${opts.progress ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
+      ${notes.length ? `<div class="share-src"><div class="seg" role="group" aria-label="Texto do card"><button data-src="write" aria-pressed="true">Escrever uma frase</button><button data-src="note" aria-pressed="false">Usar uma anotação</button></div>
+        <div class="note-pick" hidden><div class="pick-list">${notes.map(n => `<button data-usenote="${n.id}"><span>${esc((n.title || "").trim() || (n.text || "").replace(/\s+/g, " ").trim())}</span><small class="muted">${fmtStamp(n.createdAt)}</small></button>`).join("")}</div>
+        <small class="muted">A anotação entra no lugar da frase. Você ainda pode editar o texto antes de compartilhar.</small></div></div>` : ""}
       <label class="field"><span>Uma frase que te marcou <small class="muted">(opcional)</small></span>
         <textarea class="input" id="sh-quote" rows="3" maxlength="220" placeholder="Escreva aqui um trecho que leu e que pode inspirar seus amigos"></textarea>
         <small class="muted num" id="sh-count" style="text-align:right">0/220</small>
@@ -2659,6 +3093,23 @@ function openShareSheet({ head, drawFn, fileBase, shareTitle, alt, canHours = tr
           $$("[data-tone]", sh).forEach(b => b.setAttribute("aria-pressed", b === tn));
           await draw(true);
         }
+        const src = e.target.closest("[data-src]");
+        if (src) {
+          $$("[data-src]", sh).forEach(b => b.setAttribute("aria-pressed", b === src));
+          $(".note-pick", sh).hidden = src.dataset.src !== "note";
+          if (src.dataset.src === "write") { $$("[data-usenote]", sh).forEach(b => b.setAttribute("aria-pressed", "false")); }
+          return;
+        }
+        const un = e.target.closest("[data-usenote]");
+        if (un) {
+          const n = notes.find(x => x.id === un.dataset.usenote); if (!n) return;
+          $$("[data-usenote]", sh).forEach(b => b.setAttribute("aria-pressed", b === un));
+          let t = (n.text || n.title || "").replace(/\s+/g, " ").trim();
+          if (t.length > 220) { t = t.slice(0, 218).replace(/\s+\S*$/, "") + "…"; toast("A anotação foi encurtada para caber no card"); }
+          qt.value = t; by.value = "";
+          onType();
+          return;
+        }
         if (e.target.closest("[data-close]")) closeLayer();
         if (e.target.closest("[data-share]")) {
           clearTimeout(typing);
@@ -2678,6 +3129,7 @@ function openSummary(kind, key, { auto = false } = {}) {
     head: `<div class="sheet-head"><div><span class="eyebrow">${auto ? (isYear ? "O ano chegou ao fim" : "Um mês se fechou") : "Resumo"}</span><h2>${isYear ? `Seu ano de leitura` : cap(MESES[m]) + " " + y}</h2></div></div>`,
     drawFn: (format, tone, o) => drawSummary(kind, key, format, tone, o),
     canProgress: true,
+    notes: notesAll().filter(n => { const d = new Date(n.createdAt); return (isYear ? String(d.getFullYear()) : ymKey(d.getFullYear(), d.getMonth())) === key; }),
     fileBase: `marcador-${key}`,
     shareTitle: isYear ? `Meu ano de leitura ${y}` : `Meu mês de leitura: ${MESES[m]} ${y}`,
     alt: `Resumo de ${isYear ? y : MESES[m] + " de " + y}`
@@ -2808,6 +3260,7 @@ function openFinished(bookId, finDate, { auto = false } = {}) {
     head: `<div class="sheet-head"><div><span class="eyebrow">${info.reread ? "Releitura concluída" : "Livro concluído"}${info.nth ? ` · ${info.nth}º de ${info.year}` : ""}</span><h2>${auto ? `Parabéns${n ? ", " + esc(n) : ""}!` : esc(b.title)}</h2>${auto ? `<p class="muted" style="margin:4px 0 0">Você terminou <b>${esc(b.title)}</b>. Compartilhe essa conquista.</p>` : ""}</div></div>`,
     drawFn: (format, tone, o) => drawFinished(b, finDate, format, tone, o),
     quoteHint: `ex.: ${b.authors || b.title}`,
+    notes: notesOf(b.id),
     fileBase: `marcador-${(b.title || "livro").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "livro"}`,
     shareTitle: `Terminei de ler ${b.title}`,
     alt: `Livro concluído: ${b.title}`
@@ -2955,6 +3408,7 @@ async function keepAwake(on) {
     if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch (e) { /* sem suporte: segue sem manter a tela acesa */ }
 }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.reminder && S.reminder.on) reminderSoon(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.focus && S.focus.runningSince && $(".focus")) keepAwake(true); });
 let audioCtx = null;
 function primeAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {} }
@@ -2982,6 +3436,58 @@ async function scheduleNotif(f) {
     const at = new Date(Date.now() + (f.duration * 1000 - focusElapsed(f)));
     await LN.schedule({ notifications: [{ id: NOTIF_ID, title: "Tempo de leitura concluído", body: `${b ? b.title + ": " : ""}abra o Marcador e registre onde você parou.`, schedule: { at, allowWhileIdle: true }, smallIcon: "ic_stat_marcador", iconColor: "#2E5B4F" }] });
   } catch (e) {}
+}
+/* Lembrete de leitura: convite, nunca cobrança. Agenda os próximos 7 dias;
+   pula o dia em que você já leu. Se o app ficar uma semana sem abrir, os avisos param sozinhos. */
+const REM_BASE = 5100, REM_DAYS = 7;
+function readOn(date) {
+  return S.log.some(l => l.date === date && ((l.pages || 0) > 0 || (l.pct || 0) > 0)) || (S.sessions || []).some(x => x.date === date && (x.seconds || 0) > 0);
+}
+function reminderText(dayIdx) {
+  const cur = S.books.filter(b => b.status === "lendo" || b.status === "relendo").sort((a, c) => (c.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (cur) {
+    const where = isKindle(cur) ? `nos ${fmtN(cur.progress || 0)}%` : (cur.progress ? `na página ${fmtN(cur.progress)}` : "na primeira página");
+    const t = `“${cur.title}”`;
+    const pool = [
+      `Que tal umas páginas de ${t} hoje?`,
+      `${t} está te esperando ${where}.`,
+      `Um café, um canto tranquilo e ${t}. Bora?`,
+      `Dez minutinhos com ${t} já deixam o dia mais bonito.`,
+      `Hora de desacelerar: ${t} continua ${where}.`
+    ];
+    return pool[dayIdx % pool.length];
+  }
+  const pool = [
+    "Hora de desacelerar com uma boa história.",
+    "Um livro, um cantinho e alguns minutos só seus.",
+    "Que tal escolher a próxima leitura hoje?",
+    "Ler um pouquinho hoje? Seu próximo livro pode estar na estante."
+  ];
+  return pool[dayIdx % pool.length];
+}
+let remTimer;
+function reminderSoon() { clearTimeout(remTimer); remTimer = setTimeout(scheduleReminders, 1500); }
+async function scheduleReminders(askPermission) {
+  const LN = Plug("LocalNotifications");
+  if (!LN) return "unsupported";
+  try {
+    await LN.cancel({ notifications: Array.from({ length: REM_DAYS }, (_, i) => ({ id: REM_BASE + i })) });
+    const r = S.reminder || {};
+    if (!r.on) return "off";
+    let p = await LN.checkPermissions();
+    if (p.display !== "granted" && askPermission) p = await LN.requestPermissions();
+    if (p.display !== "granted") return "denied";
+    const [hh, mm] = (r.time || "21:00").split(":").map(Number);
+    const now = new Date(), list = [];
+    for (let i = 0; i < REM_DAYS; i++) {
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0);
+      if (at <= now) continue;
+      if (i === 0 && readOn(today())) continue; // já leu hoje: nada de lembrete
+      list.push({ id: REM_BASE + i, title: "Hora da leitura", body: reminderText(dayOfYear(at)), schedule: { at, allowWhileIdle: true }, smallIcon: "ic_stat_marcador", iconColor: "#2E5B4F" });
+    }
+    if (list.length) await LN.schedule({ notifications: list });
+    return "ok";
+  } catch (e) { return "fail"; }
 }
 async function cancelNotif() { const LN = Plug("LocalNotifications"); if (LN) { try { await LN.cancel({ notifications: [{ id: NOTIF_ID }] }); } catch (e) {} } }
 function stopFocusSideEffects() { cancelNotif(); keepAwake(false); }
@@ -3204,6 +3710,9 @@ document.addEventListener("click", e => {
   const on = e.target.closest("[data-online]"); if (on) return openAdd(null, on.dataset.online);
   if (e.target.closest("[data-focus-resume]")) return S.focus && openFocus(S.focus.bookId);
   const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; render(); return; }
+  const cc = e.target.closest("[data-coll]"); if (cc) { shelfColl = shelfColl === cc.dataset.coll ? null : cc.dataset.coll; render(); return; }
+  if (e.target.closest("[data-newcoll]")) return openCollName(null, c => { shelfColl = c.id; render(); openCollection(c.id); });
+  const mc = e.target.closest("[data-managecoll]"); if (mc) return openCollection(mc.dataset.managecoll);
   const p = e.target.closest("[data-perf]"); if (p) { perfMode = p.dataset.perf; render(); return; }
   const n = e.target.closest("[data-nav]"); if (n) { const d = new Date(perfY, perfM + Number(n.dataset.nav), 1); if (d > new Date()) return; perfY = d.getFullYear(); perfM = d.getMonth(); render(); return; }
   const ny = e.target.closest("[data-navy]"); if (ny) { const v = perfY + Number(ny.dataset.navy); if (v > new Date().getFullYear()) return; perfY = v; render(); return; }
@@ -3225,7 +3734,24 @@ document.addEventListener("input", e => {
     const q = $("#shelf-q"); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (err) {} }
   }
 });
-$("#fab").addEventListener("click", () => openAdd());
+$("#fab").addEventListener("click", () => dialOpen ? closeDial() : openDial());
+$("#dial-scrim").addEventListener("click", () => closeDial());
+$("#dial").addEventListener("click", e => {
+  const d = e.target.closest("[data-dial]");
+  if (!d) return;
+  dialPick(d.dataset.dial === "book" ? () => openAdd() : () => openNotes());
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && dialOpen) closeDial(); });
+// ao rolar para baixo o + se recolhe para não cobrir o texto; ao subir (ou chegar ao fim) ele volta
+let lastScrollY = 0;
+window.addEventListener("scroll", () => {
+  const yy = window.scrollY, fab = $("#fab");
+  const atEnd = window.innerHeight + yy >= document.documentElement.scrollHeight - 8;
+  if (dialOpen || yy < 80 || atEnd) fab.classList.remove("away");
+  else if (yy > lastScrollY + 6) fab.classList.add("away");
+  else if (yy < lastScrollY - 6) fab.classList.remove("away");
+  if (Math.abs(yy - lastScrollY) > 6 || yy < 80) lastScrollY = yy;
+}, { passive: true });
 $("#btn-settings").addEventListener("click", () => openSettings());
 
 // a abertura fica pelo menos ~1,3 s (0,6 s com animações reduzidas) e some antes da frase do dia
@@ -3243,11 +3769,12 @@ function hideSplash() {
 (async function start() {
   await fontsReady();
   const saved = await storeGet();
-  if (saved && Array.isArray(saved.books)) S = Object.assign(defaultState(), saved, { seen: Object.assign(defaultState().seen, saved.seen || {}), sessions: saved.sessions || [] });
+  if (saved && Array.isArray(saved.books)) S = Object.assign(defaultState(), saved, { seen: Object.assign(defaultState().seen, saved.seen || {}), sessions: saved.sessions || [], notes: saved.notes || [], collections: saved.collections || [], reminder: Object.assign({ on: false, time: "21:00" }, saved.reminder || {}) });
   applyTheme();
   try { const c = await kvGet("cloud"); if (c) CLOUD = Object.assign(CLOUD, c); } catch (e) {}
   if (cloudOn() && CLOUD.auto && CLOUD.dirty) setTimeout(() => cloudBackup(), 5000);
   if (!isNative && !window.MARCADOR_WEB && !S.books.length && !S.demoDismissed) seedDemo();
+  if (S.reminder && S.reminder.on) scheduleReminders();
   save();
   setTab("hoje");
   const queue = [];
