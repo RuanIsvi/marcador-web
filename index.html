@@ -401,6 +401,31 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 /* =================== Temporadas (Natal) =================== */
 :root[data-season="natal"] { --accent: #2E6B47; --accent-ink: #FCF8EC; --gold: #B8322C; --fab-shadow: rgba(46, 107, 71, .34); --glow: rgba(184, 50, 44, .13); --glow-ring: rgba(184, 50, 44, .32); --xmas-red: #B8322C; --xmas-green: #2E6B47; --xmas-gold: #C9A227; --snow: #C9D3DC; }
 :root[data-season="natal"][data-theme="dark"] { --accent: #74C095; --accent-ink: #10201A; --gold: #E36A61; --fab-shadow: rgba(0, 0, 0, .45); --glow: rgba(227, 106, 97, .15); --glow-ring: rgba(227, 106, 97, .36); --xmas-red: #E36A61; --xmas-green: #74C095; --xmas-gold: #E2C25A; --snow: #F4F1EA; }
+/* Réveillon: dourado, brilho e confetes */
+:root[data-season="reveillon"] { --accent: #8A6A1C; --accent-ink: #FFF9EA; --gold: #C9A227; --fab-shadow: rgba(138, 106, 28, .34); --glow: rgba(201, 162, 39, .16); --glow-ring: rgba(201, 162, 39, .40); --rv-gold: #C9A227; --rv-gold2: #F2D575; --snow: #C9A227; }
+:root[data-season="reveillon"][data-theme="dark"] { --accent: #E6C462; --accent-ink: #1B1608; --gold: #F1D27A; --fab-shadow: rgba(0, 0, 0, .45); --glow: rgba(230, 196, 98, .15); --glow-ring: rgba(230, 196, 98, .40); --rv-gold: #E6C462; --rv-gold2: #FFE9A8; --snow: #E6C462; }
+.season-spark { display: none; position: absolute; pointer-events: none; fill: var(--rv-gold2, #F2D575); }
+.brand-mark .season-spark { width: 30px; height: 34px; left: -6px; top: -5px; }
+.sp-mark .season-spark { width: 90px; height: 102px; left: -18px; top: -15px; }
+:root[data-season="reveillon"] .season-spark { display: block; }
+.season-spark path { transform-box: fill-box; transform-origin: center; animation: spark 2.4s ease-in-out infinite; }
+.season-spark .sp2 { animation-delay: .8s; } .season-spark .sp3 { animation-delay: 1.6s; }
+@keyframes spark { 0%, 100% { opacity: .25; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
+.season-shimmer { display: none; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--rv-gold, #C9A227) 30%, var(--rv-gold2, #F2D575) 50%, var(--rv-gold, #C9A227) 70%, transparent 100%) 0 0 / 200% 100%;
+  animation: shimmer 4s linear infinite; }
+:root[data-season="reveillon"] .season-shimmer { display: block; }
+:root[data-season-fx="off"] .season-shimmer, :root[data-season-fx="off"] .season-spark path { animation: none; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.rv-card .rv-sky { position: relative; height: 150px; background: radial-gradient(120% 90% at 50% 100%, #3A2A12 0%, #1E1A2C 55%, #120F1C 100%); }
+.rv-card .rv-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rv-card .rv-year { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-family: var(--display); font-weight: 600; font-size: 46px; letter-spacing: .04em;
+  background: linear-gradient(100deg, #B8892A 10%, #FFE9A8 45%, #C9A227 60%, #FFF4CF 75%, #B8892A 95%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 5s linear infinite; text-shadow: 0 0 18px rgba(255, 215, 120, .18); }
+.rv-card .sc-x { background: rgba(255, 255, 255, .14); color: #F6ECD0; }
+.rv-card .sc-txt .btn { align-self: flex-start; margin-top: 8px; }
+.season-card.rv-card { background: linear-gradient(160deg, color-mix(in srgb, var(--rv-gold) 12%, var(--card)), var(--card)); }
+@media (prefers-reduced-motion: reduce) { .season-spark path, .season-shimmer, .rv-card .rv-year { animation: none; } }
 .brand-mark, .sp-mark { position: relative; display: inline-flex; }
 /* relógio discreto, só no modo imersivo (quando as barras do celular somem) */
 .top-right { display: flex; align-items: center; gap: 6px; }
@@ -636,7 +661,7 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
   try {
     var forced = new URLSearchParams(location.search).get("tema");
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
-    var season = forced === "natal" || (md >= 1201 && md <= 1226) ? "natal" : "";
+    var season = forced === "natal" || forced === "reveillon" ? forced : (md >= 1201 && md <= 1226) ? "natal" : (md >= 1227 || md <= 104) ? "reveillon" : "";
     if (forced === "nenhum") season = "";
     if (season) document.documentElement.setAttribute("data-season", season);
   } catch (e) {}
@@ -644,14 +669,14 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 </script>
 <div id="splash" aria-hidden="true">
   <div class="sp-in">
-    <span class="sp-mark"><svg class="sp-logo" viewBox="0 0 18 26"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg></span>
+    <span class="sp-mark"><svg class="sp-logo" viewBox="0 0 18 26"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg></span>
     <span class="sp-name">Marcador</span>
   </div>
 </div>
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
-      <span class="brand-mark"><svg viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg></span>
+      <span class="brand-mark"><svg viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg></span>
       Marcador
     </div>
     <span class="top-right"><span class="clock" id="clock" hidden><time id="clock-t" aria-label="Hora atual"></time><span id="clock-b" hidden><span class="sep" aria-hidden="true">|</span><span id="clock-bv" aria-label="Bateria"></span></span></span>
@@ -660,6 +685,7 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
     </button></span>
   </div>
   <div class="season-garland" aria-hidden="true"></div>
+  <div class="season-shimmer" aria-hidden="true"></div>
 </header>
 
 <main id="view" aria-live="polite"></main>
@@ -1411,6 +1437,7 @@ function render() {
   if (tab === "hoje") { v.innerHTML = viewHoje(); if (S.focus) tickBanner(); }
   else if (tab === "estante") v.innerHTML = viewEstante();
   else if (tab === "descobrir") { v.innerHTML = viewDescobrir(); discLoad(); }
+  if (tab === "hoje" && document.getElementById("rv-fw")) requestAnimationFrame(startFireworks);
   else v.innerHTML = viewDesempenho();
 }
 
@@ -2002,14 +2029,14 @@ document.addEventListener("fullscreenchange", () => {
    Temporadas: o app muda sozinho conforme a data (sem precisar de atualização)
    Natal: 1 a 26 de dezembro. Prévia a qualquer momento com ?tema=natal (e ?tema=nenhum para desligar).
    ===================================================================== */
-const SEASONS = [{ id: "natal", from: 1201, to: 1226 }];
+const SEASONS = [{ id: "natal", from: 1201, to: 1226 }, { id: "reveillon", from: 1227, to: 104 }];
 function seasonNow(d = new Date()) {
   let forced = "";
   try { forced = new URLSearchParams(location.search).get("tema") || ""; } catch (e) {}
   if (forced === "nenhum") return "";
   if (SEASONS.some(x => x.id === forced)) return forced;
   const md = (d.getMonth() + 1) * 100 + d.getDate();
-  const s = SEASONS.find(x => md >= x.from && md <= x.to);
+  const s = SEASONS.find(x => x.from <= x.to ? md >= x.from && md <= x.to : md >= x.from || md <= x.to); // o Réveillon atravessa a virada do ano
   return s ? s.id : "";
 }
 const seasonFxOn = () => S.seasonFx !== false;
@@ -2019,10 +2046,12 @@ function applySeason() {
   if (id) root.setAttribute("data-season", id); else root.removeAttribute("data-season");
   root.setAttribute("data-season-fx", seasonFxOn() ? "on" : "off");
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (id === "natal" && seasonFxOn() && !reduce) startSnow(); else stopSnow();
+  stopSnow();
+  if ((id === "natal" || id === "reveillon") && seasonFxOn() && !reduce) startSnow(id);
 }
-function startSnow() {
+function startSnow(kind = "natal") {
   if (document.getElementById("snow")) return;
+  const gold = kind === "reveillon";
   const cv = document.createElement("canvas");
   cv.id = "snow"; cv.setAttribute("aria-hidden", "true");
   document.body.appendChild(cv);
@@ -2031,7 +2060,9 @@ function startSnow() {
   const size = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   size(); addEventListener("resize", size);
   // poucos flocos, devagar: clima de Natal sem atrapalhar a leitura
-  const flakes = Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.3, v: .25 + Math.random() * .55, w: Math.random() * 6.3, a: .35 + Math.random() * .45 }));
+  const GOLDS = ["#C9A227", "#E6C462", "#F2D575", "#B8892A", "#FFF1C4"];
+  const flakes = Array.from({ length: gold ? 22 : 26 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.3, v: .25 + Math.random() * .55, w: Math.random() * 6.3, a: .35 + Math.random() * .45,
+    c: GOLDS[Math.floor(Math.random() * GOLDS.length)], rot: Math.random() * 6.3, vr: (Math.random() - .5) * .06 }));
   let last = 0;
   const tick = t => {
     snowRAF = requestAnimationFrame(tick);
@@ -2043,7 +2074,14 @@ function startSnow() {
     for (const f of flakes) {
       f.y += f.v; f.w += .012; f.x += Math.sin(f.w) * .35;
       if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
-      ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      if (gold) {
+        // confete dourado: retângulos girando, com um brilho de vez em quando
+        f.rot += f.vr;
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+        ctx.globalAlpha = f.a * (.65 + .35 * Math.abs(Math.sin(f.w * 3)));
+        ctx.fillStyle = f.c; ctx.fillRect(-f.r * 1.4, -f.r * .55, f.r * 2.8, f.r * 1.1 * Math.abs(Math.cos(f.rot * 1.6)) + .6);
+        ctx.restore();
+      } else { ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
   };
@@ -2082,7 +2120,77 @@ const XMAS_SCENE = `<svg class="scene" viewBox="0 0 320 136" aria-hidden="true">
   <circle cx="232" cy="76" r="2" fill="#2A251E"/><ellipse cx="245" cy="72" rx="5" ry="2.6" fill="#7A4E2C" transform="rotate(-25 245 72)"/>
   <path d="M244 98 Q252 102 258 96" fill="none" stroke="#C8352F" stroke-width="3" stroke-linecap="round"/><circle cx="251" cy="102" r="3" fill="#F2C744"/></g>
 </svg>`;
+
+/* Réveillon: cartão com fogos de artifício e o ano novo em dourado */
+function rvYear(d = new Date()) { return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); }
+function reveillonBanner() {
+  const d = new Date(), ny = rvYear(d), key = "reveillon-" + ny;
+  if ((S.seasonSeen || {})[key]) return "";
+  const nm = S.name ? `, ${esc(S.name)}` : "";
+  let title, sub, btn = "";
+  if (d.getMonth() === 11 && d.getDate() < 31) {
+    const left = 31 - d.getDate() + 1;
+    title = `Quase ${ny}${nm}! ✨`;
+    sub = `${left === 1 ? "Falta 1 dia" : `Faltam ${left} dias`} para o Ano Novo. Que tal fechar ${ny - 1} com mais uma boa leitura?`;
+  } else if (d.getMonth() === 11) {
+    title = `Último dia de ${ny - 1}${nm}! ✨`;
+    sub = `Seu resumo do ano já está pronto. Que tal relembrar e compartilhar as leituras de ${ny - 1}?`;
+    btn = `<button class="btn btn-primary" data-act="season-year">Ver meu ano</button>`;
+  } else {
+    title = `Feliz ${ny}${nm}! 🎆`;
+    if (!goalYear(ny)) { sub = `Ano novo, estante nova. Que tal definir sua meta de leitura para ${ny}?`; btn = `<button class="btn btn-primary" data-act="goals">Definir minha meta</button>`; }
+    else sub = `Que ${ny} seja cheio de boas histórias.`;
+  }
+  return `<section class="season-card rv-card" aria-label="Feliz Ano Novo">
+    <div class="rv-sky"><canvas id="rv-fw" aria-hidden="true"></canvas><div class="rv-year" aria-hidden="true">${ny}</div></div>
+    <button class="sc-x" data-act="season-close" aria-label="Fechar">×</button>
+    <div class="sc-txt"><b>${title}</b><span>${sub}</span>${btn}</div>
+  </section>`;
+}
+let fwRAF = 0;
+function startFireworks() {
+  cancelAnimationFrame(fwRAF);
+  const cv = document.getElementById("rv-fw"); if (!cv) return;
+  const ctx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const COLS = ["#FFE9A8", "#F2D575", "#E6B84A", "#FFFFFF", "#FFC98A", "#F6D58E"];
+  const parts = [];
+  const burst = (x, y, n = 46, big = 1) => {
+    const c = COLS[Math.floor(Math.random() * COLS.length)];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283 + Math.random() * .2, sp = (1.1 + Math.random() * 1.6) * big;
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c: Math.random() < .25 ? "#FFFFFF" : c });
+    }
+  };
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !seasonFxOn()) {
+    // versão parada: três fogos já abertos
+    [[W * .22, H * .32], [W * .52, H * .2], [W * .8, H * .36]].forEach(([x, y]) => { burst(x, y, 40); });
+    for (const q of parts) { for (let k = 0; k < 18; k++) { q.x += q.vx; q.y += q.vy; q.vy += .03; } ctx.globalAlpha = .8; ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 2, 2); }
+    return;
+  }
+  let next = 0, last = 0;
+  const tick = t => {
+    if (!cv.isConnected) return; // o cartão foi fechado ou a tela mudou
+    fwRAF = requestAnimationFrame(tick);
+    if (document.hidden || t - last < 33) return;
+    last = t;
+    if (t > next) { burst(W * (.15 + Math.random() * .7), H * (.15 + Math.random() * .35), 40 + Math.floor(Math.random() * 18), .9 + Math.random() * .5); next = t + 900 + Math.random() * 900; }
+    ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(0, 0, W, H); // rastro que some devagar
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i];
+      q.vx *= .985; q.vy = q.vy * .985 + .025; q.x += q.vx; q.y += q.vy; q.life -= .014;
+      if (q.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, 1.4, 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  };
+  fwRAF = requestAnimationFrame(tick);
+}
 function seasonBanner() {
+  if (seasonNow() === "reveillon") return reveillonBanner();
   if (seasonNow() !== "natal") return "";
   const key = "natal-" + new Date().getFullYear();
   if ((S.seasonSeen || {})[key]) return "";
@@ -3078,7 +3186,8 @@ function openSettings() {
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
     ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do celular para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
-    ${seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
+    ${seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
+      : seasonNow() === "reveillon" ? `<label class="toggle"><span><b>Brilho e confetes de Ano Novo</b><small>Os efeitos animados da temporada. As cores douradas continuam até 4 de janeiro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
     <div class="field"><span>Meta de ${y}: livros no ano</span><input class="input num" id="g-year" type="number" inputmode="numeric" min="0" value="${g.year || ""}" placeholder="ex.: 24"></div>
@@ -3116,7 +3225,7 @@ function openSettings() {
         else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       });
       const sfx = $("#season-fx", sh);
-      if (sfx) sfx.addEventListener("change", () => { S.seasonFx = sfx.checked; save(); applySeason(); });
+      if (sfx) sfx.addEventListener("change", () => { S.seasonFx = sfx.checked; save(); applySeason(); render(); });
       const remOn = $("#rem-on", sh), remTime = $("#rem-time", sh);
       if (remOn) remOn.addEventListener("change", async () => {
         S.reminder = Object.assign({ time: "21:00" }, S.reminder, { on: remOn.checked });
@@ -4152,7 +4261,8 @@ function celebrateSession(b, sec, dUnits) {
   const W = innerWidth, H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
   const css = getComputedStyle(document.documentElement);
-  const cols = seasonNow() === "natal" ? ["#C8352F", "#2E6B47", "#F2C744", "#FBF7EE", "#74C095", "#E5463C"]
+  const cols = seasonNow() === "reveillon" ? ["#C9A227", "#E6C462", "#F2D575", "#FFF1C4", "#B8892A", "#FFFFFF"]
+    : seasonNow() === "natal" ? ["#C8352F", "#2E6B47", "#F2C744", "#FBF7EE", "#74C095", "#E5463C"]
     : ["--accent", "--gold", "--rose", "--blue"].map(v => css.getPropertyValue(v).trim()).filter(Boolean).concat(["#E9C46A", "#F4A6B8"]);
   // os confetes sobem do pé da tela e caem devagar
   const parts = reduce ? [] : Array.from({ length: 130 }, () => ({
@@ -4648,7 +4758,11 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-focus-resume]")) return S.focus && openFocus(S.focus.bookId);
   const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; render(); return; }
   if (e.target.closest("[data-disc-refresh]")) { discLoad(true); return; }
-  if (e.target.closest('[data-act="season-close"]')) { S.seasonSeen = Object.assign({}, S.seasonSeen, { ["natal-" + new Date().getFullYear()]: true }); save(); render(); return; }
+  if (e.target.closest('[data-act="season-close"]')) {
+    const key = seasonNow() === "reveillon" ? "reveillon-" + rvYear() : "natal-" + new Date().getFullYear();
+    S.seasonSeen = Object.assign({}, S.seasonSeen, { [key]: true }); save(); render(); return;
+  }
+  if (e.target.closest('[data-act="season-year"]')) { perfMode = "ano"; perfY = new Date().getFullYear(); setTab("desempenho"); return; }
   if (e.target.closest("[data-disc-tastes]")) { openTastes(); return; }
   const dw = e.target.closest("[data-want]"); if (dw) { const it = discGet(dw.dataset.want); if (it) addFromDisc(it, "desejo"); return; }
   const dd = e.target.closest("[data-disc]"); if (dd) { const it = discGet(dd.dataset.disc); if (it) openDiscItem(it); return; }
