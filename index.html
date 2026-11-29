@@ -688,7 +688,7 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     var season = forced === "natal" || forced === "reveillon" ? forced : (md >= 1201 && md <= 1226) ? "natal" : (md >= 1227 || md <= 104) ? "reveillon" : "";
     if (forced === "nenhum") season = "";
-    try { if (localStorage.getItem("marcador.duo") === "1") season = "duo"; } catch (e) {}
+    try { if (localStorage.getItem("marcador.duo") === d.getFullYear() + "-" + (d.getMonth() + 1)) season = "duo"; } catch (e) {}
     try { var ymd = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); if (localStorage.getItem("marcador.niver") === ymd) season = "niver"; } catch (e) {}
     if (season) document.documentElement.setAttribute("data-season", season);
   } catch (e) {}
@@ -2075,7 +2075,9 @@ function duoKey() {
   const p = n.split(/ ?(?:&|\+| e ) ?/);
   return p.length === 2 && p[0] && p[1] ? p.sort().join("|") : "";
 }
-function isDuo() { const k = duoKey(); return !!k && hashStr("x|" + k) === 3121352919; }
+const duoName = () => { const k = duoKey(); return !!k && hashStr("x|" + k) === 3121352919; };
+// só no mês do aniversário de namoro, e só com o nome certo
+function isDuo(d = new Date()) { return duoName() && d.getMonth() === duoSince().getMonth(); }
 function duoSince() { const k = duoKey(), d = new Date(((hashStr("d|" + k) ^ 946179434) >>> 0) * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
 /* Aniversário: a data fica só neste aparelho (e no backup da própria pessoa). Quem nasceu em 29/2 comemora em 28/2 nos anos comuns. */
 function isBirthday(d = new Date()) {
@@ -2094,7 +2096,7 @@ const seasonFxOn = () => bdayOn() ? S.niverFx !== false : isDuo() ? S.duoFx !== 
 let snowRAF = 0;
 function applySeason() {
   const id = themeNow(), root = document.documentElement;
-  try { localStorage.setItem("marcador.duo", id === "duo" ? "1" : "0"); } catch (e) {}
+  try { const d = new Date(); localStorage.setItem("marcador.duo", id === "duo" ? d.getFullYear() + "-" + (d.getMonth() + 1) : ""); } catch (e) {}
   try { const d = new Date(); localStorage.setItem("marcador.niver", id === "niver" ? d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() : ""); } catch (e) {}
   if (id) root.setAttribute("data-season", id); else root.removeAttribute("data-season");
   root.setAttribute("data-season-fx", seasonFxOn() ? "on" : "off");
@@ -2302,7 +2304,7 @@ const BDAY_SCENE = `<svg class="scene" viewBox="0 0 320 120" aria-hidden="true">
   <g fill="#3FA9A0"><rect x="52" y="54" width="5" height="2.4" rx="1" transform="rotate(30 52 54)"/><rect x="284" y="84" width="5" height="2.4" rx="1" transform="rotate(-30 284 84)"/></g>
 </svg>`;
 function bdayBanner() {
-  const nm = S.name && !isDuo() ? `, ${esc(S.name)}` : ""; // com dois nomes, não dá para saber de quem é o dia
+  const nm = S.name && !duoName() ? `, ${esc(S.name)}` : ""; // com dois nomes, não dá para saber de quem é o dia
   const c = bdayChoice();
   if (c === "off") return "";
   if (!c) return `<section class="season-card bd-card" aria-label="Aniversário">
@@ -3317,7 +3319,7 @@ function openSettings() {
     </div>
     ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do celular para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     ${isBirthday() ? `<label class="toggle"><span><b>Tema de aniversário 🎈</b><small>Cores de festa e balões só por hoje. Amanhã o app volta ao tema de sempre.</small></span><input type="checkbox" id="bday-on" ${bdayOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
-    ${bdayOn() ? "" : isDuo() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam enquanto os dois nomes estiverem aqui.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
+    ${bdayOn() ? "" : isDuo() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam até o fim do mês.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
       : seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
       : seasonNow() === "reveillon" ? `<label class="toggle"><span><b>Brilho e confetes de Ano Novo</b><small>Os efeitos animados da temporada. As cores douradas continuam até 4 de janeiro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
