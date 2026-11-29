@@ -162,7 +162,16 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .tabbar { background: var(--card); }
 }
-.tabbar-in { height: var(--nav-h); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; gap: 4px; }
+.tabbar-in { position: relative; height: var(--nav-h); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; gap: 4px; touch-action: pan-y; }
+/* destaque que desliza entre as abas (e acompanha o dedo quando se arrasta na barra) */
+.tab-ind { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4); border-radius: 18px; pointer-events: none; z-index: 0;
+  background: radial-gradient(120% 140% at 50% 30%, var(--glow) 0%, transparent 70%);
+  box-shadow: inset 0 0 0 1px var(--glow-ring), 0 0 18px var(--glow);
+  transform: translateX(calc(var(--i, 1) * (100% + 4px)));
+  transition: transform .38s cubic-bezier(.2, .8, .2, 1.08); }
+.tabbar.dragging .tab-ind { transition: transform .06s linear; }
+.tabbar.has-ind .tab::before { display: none; }
+.tabbar.has-ind .tab { z-index: 1; }
 .tab {
   position: relative; isolation: isolate;
   border: 0; background: none; border-radius: 18px;
@@ -197,7 +206,7 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   to { box-shadow: 0 0 0 10px transparent; opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tab, .tab svg, .tab::before { transition: none; }
+  .tab, .tab svg, .tab::before, .tab-ind { transition: none; }
   .tab.pulse::after { animation: none; }
 }
 .fab {
@@ -733,8 +742,8 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 </div>
 <button class="fab" id="fab" aria-label="Adicionar" aria-expanded="false" aria-controls="dial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
-<nav class="tabbar" aria-label="Seções">
-  <div class="tabbar-in">
+<nav class="tabbar has-ind" aria-label="Seções">
+  <div class="tabbar-in"><span class="tab-ind" aria-hidden="true"></span>
     <button class="tab" data-tab="descobrir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4z"/></svg>Descobrir</button>
     <button class="tab" data-tab="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>Hoje</button>
     <button class="tab" data-tab="estante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8.5" y="6" width="4" height="14" rx="1"/><path d="m14.5 7.2 3.8-1 3.4 13-3.8 1z"/></svg>Estante</button>
@@ -1473,6 +1482,7 @@ function setTab(t) {
   if (t === "descobrir" && DISC.state === "error") DISC.state = "idle";
   $("#fab").classList.remove("away"); lastScrollY = 0;
   $$(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
+  $(".tabbar-in").style.setProperty("--i", Math.max(0, TAB_ORDER.indexOf(t)));
   render();
   window.scrollTo(0, 0);
 }
@@ -1492,6 +1502,7 @@ function setTab(t) {
   const reset = (anim = true) => {
     if (anim) { v.classList.add("snap"); setTimeout(() => v.classList.remove("snap"), 240); }
     v.style.transform = v.style.opacity = "";
+    $(".tabbar-in").style.setProperty("--i", TAB_ORDER.indexOf(tab));
   };
   v.addEventListener("touchstart", e => {
     sw = null;
@@ -1511,6 +1522,7 @@ function setTab(t) {
     const i = TAB_ORDER.indexOf(tab), can = dx < 0 ? i < TAB_ORDER.length - 1 : i > 0;
     const off = Math.max(-64, Math.min(64, dx * (can ? .3 : .1))); // resistência: sem aba seguinte, quase não mexe
     v.style.transform = `translateX(${off}px)`;
+    if (can) $(".tabbar-in").style.setProperty("--i", i - off / 64 * .4); // o destaque da barra começa a ir junto
     v.style.opacity = String(1 - Math.abs(off) / 320);
   }, { passive: true });
   const end = e => {
@@ -1523,6 +1535,36 @@ function setTab(t) {
   };
   v.addEventListener("touchend", end);
   v.addEventListener("touchcancel", () => { if (sw && sw.on) reset(); sw = null; });
+})();
+/* Arrastar o dedo pela barra: o destaque segue o dedo e, ao soltar, abre a aba onde ele parou */
+(function dragBar() {
+  const bar = document.querySelector(".tabbar"), inner = bar.querySelector(".tabbar-in");
+  let d = null, skipClick = 0;
+  const posAt = x => {
+    const r = inner.getBoundingClientRect(), w = (r.width - 24) / 4;
+    return Math.max(0, Math.min(3, (x - r.left - 6 - w / 2) / (w + 4)));
+  };
+  const mark = i => inner.querySelectorAll(".tab").forEach((b, k) => b.style.color = k === Math.round(i) ? "var(--accent)" : "");
+  inner.addEventListener("touchstart", e => { if (e.touches.length === 1) d = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false }; }, { passive: true });
+  inner.addEventListener("touchmove", e => {
+    if (!d) return;
+    const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
+    if (!d.on) { if (Math.abs(dx) < 8) { if (Math.abs(dy) > 12) d = null; return; } d.on = true; bar.classList.add("dragging"); }
+    const i = posAt(t.clientX); d.i = i;
+    inner.style.setProperty("--i", i); mark(i);
+  }, { passive: true });
+  const end = () => {
+    if (!d || !d.on) { d = null; return; }
+    const i = Math.round(d.i); d = null;
+    bar.classList.remove("dragging"); mark(-9);
+    skipClick = Date.now();
+    const t = TAB_ORDER[i];
+    if (t !== tab) setTab(t); else inner.style.setProperty("--i", i);
+  };
+  inner.addEventListener("touchend", end);
+  inner.addEventListener("touchcancel", () => { if (d && d.on) { bar.classList.remove("dragging"); mark(-9); inner.style.setProperty("--i", TAB_ORDER.indexOf(tab)); } d = null; });
+  // o toque que terminou um arraste não vale como clique numa aba
+  inner.addEventListener("click", e => { if (Date.now() - skipClick < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 function render() {
   const v = $("#view");
