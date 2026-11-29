@@ -425,6 +425,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .duo-card { display: flex !important; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 18px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--duo, #D9536F) 30%, var(--line));
   background: linear-gradient(135deg, color-mix(in srgb, var(--duo, #D9536F) 13%, var(--card)), color-mix(in srgb, var(--duo2, #F4A3B6) 9%, var(--card))); }
 .duo-card svg { flex: none; width: 34px; height: 31px; fill: var(--duo, #D9536F); animation: beat 2.6s ease-in-out infinite; }
+.duo-card .duo-step { color: var(--duo, #D9536F); font-family: var(--display); font-style: italic; font-size: 16.5px; margin: 4px 0 2px; }
 .duo-card b { display: block; font-family: var(--display); font-size: 19px; font-weight: 600; line-height: 1.3; }
 .duo-card span { display: block; color: var(--ink-soft); font-size: 14.5px; margin-top: 2px; }
 .greet h1 .gh { color: var(--duo, #D9536F); font-size: .8em; margin-left: 4px; vertical-align: .08em; }
@@ -2076,8 +2077,7 @@ function duoKey() {
   return p.length === 2 && p[0] && p[1] ? p.sort().join("|") : "";
 }
 const duoName = () => { const k = duoKey(); return !!k && hashStr("x|" + k) === 3121352919; };
-// só no mês do aniversário de namoro, e só com o nome certo
-function isDuo(d = new Date()) { return duoName() && d.getMonth() === duoSince().getMonth(); }
+const isDuo = () => duoName();
 function duoSince() { const k = duoKey(), d = new Date(((hashStr("d|" + k) ^ 946179434) >>> 0) * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
 /* Aniversário: a data fica só neste aparelho (e no backup da própria pessoa). Quem nasceu em 29/2 comemora em 28/2 nos anos comuns. */
 function isBirthday(d = new Date()) {
@@ -2112,13 +2112,15 @@ function togetherFor(d = new Date()) {
   const days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - SINCE) / 864e5);
   const parts = [y && plural(y, "ano", "anos"), m && plural(m, "mês", "meses")].filter(Boolean);
   const anniv = d.getMonth() === SINCE.getMonth() && d.getDate() === SINCE.getDate();
-  return { anniv, years: y, since: `${SINCE.getDate()} de ${MESES[SINCE.getMonth()]} de ${SINCE.getFullYear()}`, text: `${parts.length ? parts.join(" e ") + " · " : ""}${fmtN(days)} dias de nós dois` };
+  return { anniv, days, years: y, since: `${SINCE.getDate()} de ${MESES[SINCE.getMonth()]} de ${SINCE.getFullYear()}`, text: `${parts.length ? parts.join(" e ") + " · " : ""}${fmtN(days)} dias de nós dois` };
 }
 function duoBanner() {
   const t = togetherFor();
   return `<section class="duo-card" aria-label="Juntos">
     <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.4 10.3 19.9C4.2 14.4 0 10.6 0 6 0 2.6 2.6 0 6 0c1.9 0 3.8.9 5 2.3h2C14.2.9 16.1 0 18 0c3.4 0 6 2.6 6 6 0 4.6-4.2 8.4-10.3 13.9z"/></svg>
-    <div><b>${t.anniv ? `Feliz ${t.years} ${t.years === 1 ? "ano" : "anos"} juntos!` : `Estamos juntos desde ${t.since}.`}</b><span>${t.text}</span></div>
+    ${t.anniv
+      ? `<div><b>Feliz ${t.years} ${t.years === 1 ? "ano" : "anos"} juntos!</b><span class="duo-step">Mais uma etapa concluída no nosso amor.</span><span>Juntos desde ${t.since} · ${fmtN(t.days)} dias</span></div>`
+      : `<div><b>Estamos juntos desde ${t.since}.</b><span>${t.text}</span></div>`}
   </section>`;
 }
 function startSnow(kind = "natal") {
@@ -3319,7 +3321,7 @@ function openSettings() {
     </div>
     ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do celular para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     ${isBirthday() ? `<label class="toggle"><span><b>Tema de aniversário 🎈</b><small>Cores de festa e balões só por hoje. Amanhã o app volta ao tema de sempre.</small></span><input type="checkbox" id="bday-on" ${bdayOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
-    ${bdayOn() ? "" : isDuo() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam até o fim do mês.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
+    ${bdayOn() ? "" : isDuo() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam enquanto os dois nomes estiverem aqui.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
       : seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
       : seasonNow() === "reveillon" ? `<label class="toggle"><span><b>Brilho e confetes de Ano Novo</b><small>Os efeitos animados da temporada. As cores douradas continuam até 4 de janeiro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
