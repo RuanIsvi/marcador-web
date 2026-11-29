@@ -2077,7 +2077,12 @@ function duoKey() {
   return p.length === 2 && p[0] && p[1] ? p.sort().join("|") : "";
 }
 const duoName = () => { const k = duoKey(); return !!k && hashStr("x|" + k) === 3121352919; };
-const isDuo = () => duoName();
+// Natal e Réveillon passam na frente do tema de vocês; no dia do aniversário de namoro, o de vocês sempre aparece
+function isDuo(d = new Date()) {
+  if (!duoName()) return false;
+  const sd = duoSince();
+  return !seasonNow(d) || (d.getMonth() === sd.getMonth() && d.getDate() === sd.getDate());
+}
 function duoSince() { const k = duoKey(), d = new Date(((hashStr("d|" + k) ^ 946179434) >>> 0) * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
 /* Aniversário: a data fica só neste aparelho (e no backup da própria pessoa). Quem nasceu em 29/2 comemora em 28/2 nos anos comuns. */
 function isBirthday(d = new Date()) {
