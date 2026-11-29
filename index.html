@@ -404,6 +404,22 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 /* Réveillon: dourado, brilho e confetes */
 :root[data-season="reveillon"] { --accent: #8A6A1C; --accent-ink: #FFF9EA; --gold: #C9A227; --fab-shadow: rgba(138, 106, 28, .34); --glow: rgba(201, 162, 39, .16); --glow-ring: rgba(201, 162, 39, .40); --rv-gold: #C9A227; --rv-gold2: #F2D575; --snow: #C9A227; }
 :root[data-season="reveillon"][data-theme="dark"] { --accent: #E6C462; --accent-ink: #1B1608; --gold: #F1D27A; --fab-shadow: rgba(0, 0, 0, .45); --glow: rgba(230, 196, 98, .15); --glow-ring: rgba(230, 196, 98, .40); --rv-gold: #E6C462; --rv-gold2: #FFE9A8; --snow: #E6C462; }
+/* Tema Amor: ativado quando o nome é "Ruan e Lucas" (ou "Lucas e Ruan") */
+:root[data-season="amor"] { --accent: #B0435E; --accent-ink: #FFF5F7; --gold: #E07A93; --fab-shadow: rgba(176, 67, 94, .32); --glow: rgba(224, 122, 147, .15); --glow-ring: rgba(224, 122, 147, .38); --love: #D9536F; --love2: #F4A3B6; --snow: #E07A93; }
+:root[data-season="amor"][data-theme="dark"] { --accent: #F08BA4; --accent-ink: #2A0F17; --gold: #F7B6C6; --fab-shadow: rgba(0, 0, 0, .45); --glow: rgba(240, 139, 164, .14); --glow-ring: rgba(240, 139, 164, .38); --love: #F08BA4; --love2: #FFC9D6; --snow: #F08BA4; }
+.love-heart { display: none; position: absolute; pointer-events: none; fill: var(--love, #D9536F); }
+.brand-mark .love-heart { width: 13px; height: 12px; right: -7px; top: -5px; }
+.sp-mark .love-heart { width: 39px; height: 36px; right: -21px; top: -15px; }
+:root[data-season="amor"] .love-heart { display: block; animation: beat 2.6s ease-in-out infinite; transform-origin: center; }
+:root[data-season-fx="off"] .love-heart { animation: none; }
+@keyframes beat { 0%, 40%, 100% { transform: scale(1); } 10%, 30% { transform: scale(1.18); } 20% { transform: scale(1.04); } }
+.love-card { display: flex !important; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 18px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--love, #D9536F) 30%, var(--line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--love, #D9536F) 13%, var(--card)), color-mix(in srgb, var(--love2, #F4A3B6) 9%, var(--card))); }
+.love-card svg { flex: none; width: 34px; height: 31px; fill: var(--love, #D9536F); animation: beat 2.6s ease-in-out infinite; }
+.love-card b { display: block; font-family: var(--display); font-size: 19px; font-weight: 600; line-height: 1.3; }
+.love-card span { display: block; color: var(--ink-soft); font-size: 14.5px; margin-top: 2px; }
+.greet h1 .gh { color: var(--love, #D9536F); font-size: .8em; margin-left: 4px; vertical-align: .08em; }
+@media (prefers-reduced-motion: reduce) { .love-heart, .love-card svg { animation: none !important; } }
 .season-spark { display: none; position: absolute; pointer-events: none; fill: var(--rv-gold2, #F2D575); }
 .brand-mark .season-spark { width: 30px; height: 34px; left: -6px; top: -5px; }
 .sp-mark .season-spark { width: 90px; height: 102px; left: -18px; top: -15px; }
@@ -663,20 +679,21 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     var season = forced === "natal" || forced === "reveillon" ? forced : (md >= 1201 && md <= 1226) ? "natal" : (md >= 1227 || md <= 104) ? "reveillon" : "";
     if (forced === "nenhum") season = "";
+    try { if (localStorage.getItem("marcador.amor") === "1") season = "amor"; } catch (e) {}
     if (season) document.documentElement.setAttribute("data-season", season);
   } catch (e) {}
 })();
 </script>
 <div id="splash" aria-hidden="true">
   <div class="sp-in">
-    <span class="sp-mark"><svg class="sp-logo" viewBox="0 0 18 26"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg></span>
+    <span class="sp-mark"><svg class="sp-logo" viewBox="0 0 18 26"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg><svg class="love-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.4 10.3 19.9C4.2 14.4 0 10.6 0 6 0 2.6 2.6 0 6 0c1.9 0 3.8.9 5 2.3h2C14.2.9 16.1 0 18 0c3.4 0 6 2.6 6 6 0 4.6-4.2 8.4-10.3 13.9z"/></svg></span>
     <span class="sp-name">Marcador</span>
   </div>
 </div>
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
-      <span class="brand-mark"><svg viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg></span>
+      <span class="brand-mark"><svg viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg><svg class="love-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.4 10.3 19.9C4.2 14.4 0 10.6 0 6 0 2.6 2.6 0 6 0c1.9 0 3.8.9 5 2.3h2C14.2.9 16.1 0 18 0c3.4 0 6 2.6 6 6 0 4.6-4.2 8.4-10.3 13.9z"/></svg></span>
       Marcador
     </div>
     <span class="top-right"><span class="clock" id="clock" hidden><time id="clock-t" aria-label="Hora atual"></time><span id="clock-b" hidden><span class="sep" aria-hidden="true">|</span><span id="clock-bv" aria-label="Bateria"></span></span></span>
@@ -1409,6 +1426,9 @@ function inlineConfirm(container, { text, yes = "Confirmar", no = "Cancelar", da
   return new Promise(res => {
     const box = document.createElement("div");
     box.className = "confirm-box";
+    /* Só uma confirmação por vez: um toque repetido substitui a anterior em vez de empilhar */
+    container.querySelectorAll(":scope > .confirm-box").forEach(o => { o.remove(); o._res && o._res(false); });
+    box._res = res;
     box.innerHTML = `<div>${text}</div><div class="btn-row"><button class="btn btn-soft" data-r="0">${esc(no)}</button><button class="btn ${danger ? "btn-danger" : "btn-primary"}" data-r="1">${esc(yes)}</button></div>`;
     container.appendChild(box);
     box.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1510,7 +1530,7 @@ function viewHoje() {
   ${focusBanner()}
   ${cloudOn() && ["token", "permissao", "repo"].includes(CLOUD.error) ? `<div class="demo-banner" style="background:color-mix(in srgb, var(--rose) 14%, transparent)"><span><b>O backup na nuvem parou.</b> ${CLOUD.error === "token" ? "O token do GitHub expirou." : "O GitHub recusou o acesso."}</span><button class="mini-btn primary" data-act="goals">Resolver</button></div>` : ""}
   <section class="greet" aria-label="Saudação">
-    <h1>${esc(greeting(now).hello)}${S.name ? "," : "!"}</h1>
+    <h1>${esc(greeting(now).hello)}${isLove() ? `<span class="gh" aria-hidden="true">♥</span>` : S.name ? "," : "!"}</h1>
     <p>${greeting(now).ask}${S.name ? "" : ` <button class="link" data-act="goals">Como posso te chamar?</button>`}</p>
   </section>
   ${seasonBanner()}
@@ -2039,19 +2059,45 @@ function seasonNow(d = new Date()) {
   const s = SEASONS.find(x => x.from <= x.to ? md >= x.from && md <= x.to : md >= x.from || md <= x.to); // o Réveillon atravessa a virada do ano
   return s ? s.id : "";
 }
-const seasonFxOn = () => S.seasonFx !== false;
+/* Tema Amor: o nome "Ruan e Lucas" (ou "Lucas e Ruan") vale mais que a temporada do calendário.
+   Voltando a um nome só, o app volta sozinho ao tema vigente. */
+const LOVE_SINCE = new Date(2022, 7, 13); // 13 de agosto de 2022
+function isLove() {
+  const n = String(S.name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const m = n.match(/^(ruan|lucas) ?(?:e|&|\+) ?(ruan|lucas)$/);
+  return !!m && m[1] !== m[2];
+}
+const themeNow = () => isLove() ? "amor" : seasonNow();
+const seasonFxOn = () => isLove() ? S.loveFx !== false : S.seasonFx !== false;
 let snowRAF = 0;
 function applySeason() {
-  const id = seasonNow(), root = document.documentElement;
+  const id = themeNow(), root = document.documentElement;
+  try { localStorage.setItem("marcador.amor", id === "amor" ? "1" : "0"); } catch (e) {}
   if (id) root.setAttribute("data-season", id); else root.removeAttribute("data-season");
   root.setAttribute("data-season-fx", seasonFxOn() ? "on" : "off");
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   stopSnow();
-  if ((id === "natal" || id === "reveillon") && seasonFxOn() && !reduce) startSnow(id);
+  if (id && seasonFxOn() && !reduce) startSnow(id);
+}
+function togetherFor(d = new Date()) {
+  let y = d.getFullYear() - LOVE_SINCE.getFullYear(), m = d.getMonth() - LOVE_SINCE.getMonth();
+  if (d.getDate() < LOVE_SINCE.getDate()) m--;
+  if (m < 0) { y--; m += 12; }
+  const days = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - LOVE_SINCE) / 864e5);
+  const parts = [y && plural(y, "ano", "anos"), m && plural(m, "mês", "meses")].filter(Boolean);
+  const anniv = d.getMonth() === 7 && d.getDate() === 13;
+  return { anniv, years: y, text: `${parts.length ? parts.join(" e ") + " · " : ""}${fmtN(days)} dias de nós dois` };
+}
+function loveBanner() {
+  const t = togetherFor();
+  return `<section class="love-card" aria-label="Juntos">
+    <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.4 10.3 19.9C4.2 14.4 0 10.6 0 6 0 2.6 2.6 0 6 0c1.9 0 3.8.9 5 2.3h2C14.2.9 16.1 0 18 0c3.4 0 6 2.6 6 6 0 4.6-4.2 8.4-10.3 13.9z"/></svg>
+    <div><b>${t.anniv ? `Feliz ${t.years} ${t.years === 1 ? "ano" : "anos"} juntos!` : "Estamos juntos desde 13 de agosto de 2022."}</b><span>${t.text}</span></div>
+  </section>`;
 }
 function startSnow(kind = "natal") {
   if (document.getElementById("snow")) return;
-  const gold = kind === "reveillon";
+  const gold = kind === "reveillon", love = kind === "amor";
   const cv = document.createElement("canvas");
   cv.id = "snow"; cv.setAttribute("aria-hidden", "true");
   document.body.appendChild(cv);
@@ -2061,8 +2107,9 @@ function startSnow(kind = "natal") {
   size(); addEventListener("resize", size);
   // poucos flocos, devagar: clima de Natal sem atrapalhar a leitura
   const GOLDS = ["#C9A227", "#E6C462", "#F2D575", "#B8892A", "#FFF1C4"];
-  const flakes = Array.from({ length: gold ? 22 : 26 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.3, v: .25 + Math.random() * .55, w: Math.random() * 6.3, a: .35 + Math.random() * .45,
-    c: GOLDS[Math.floor(Math.random() * GOLDS.length)], rot: Math.random() * 6.3, vr: (Math.random() - .5) * .06 }));
+  const LOVES = ["#D9536F", "#E07A93", "#F4A3B6", "#C2405C", "#FFC2D1"];
+  const flakes = Array.from({ length: love ? 16 : gold ? 22 : 26 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.3, v: .25 + Math.random() * .55, w: Math.random() * 6.3, a: .35 + Math.random() * .45,
+    c: (love ? LOVES : GOLDS)[Math.floor(Math.random() * 5)], s: 5 + Math.random() * 7, rot: Math.random() * 6.3, vr: (Math.random() - .5) * .06 }));
   let last = 0;
   const tick = t => {
     snowRAF = requestAnimationFrame(tick);
@@ -2071,6 +2118,17 @@ function startSnow(kind = "natal") {
     const col = getComputedStyle(document.documentElement).getPropertyValue("--snow").trim() || "#fff";
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = col;
+    if (love) {
+      // corações subindo devagar, balançando e sumindo perto do topo
+      for (const f of flakes) {
+        f.y -= f.v * .8; f.w += .015; f.x += Math.sin(f.w) * .4;
+        if (f.y < -14) { f.y = H + 14; f.x = Math.random() * W; }
+        const fade = Math.min(1, f.y / (H * .35));
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin(f.w) * .25); ctx.scale(f.s / 24, f.s / 24);
+        ctx.globalAlpha = f.a * .8 * Math.max(0, fade); ctx.fillStyle = f.c; ctx.fill(HEART_PATH); ctx.restore();
+      }
+      ctx.globalAlpha = 1; return;
+    }
     for (const f of flakes) {
       f.y += f.v; f.w += .012; f.x += Math.sin(f.w) * .35;
       if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
@@ -2087,6 +2145,7 @@ function startSnow(kind = "natal") {
   };
   snowRAF = requestAnimationFrame(tick);
 }
+const HEART_PATH = typeof Path2D !== "undefined" ? new Path2D("M0 9.4-1.7 7.9C-7.8 2.4-12-1.4-12-6c0-3.4 2.6-6 6-6 1.9 0 3.8.9 5 2.3h2C2.2-11.1 4.1-12 6-12c3.4 0 6 2.6 6 6 0 4.6-4.2 8.4-10.3 13.9z") : null;
 function stopSnow() { cancelAnimationFrame(snowRAF); const c = document.getElementById("snow"); if (c) c.remove(); }
 
 // ilustração original: boneco de neve, Papai Noel e uma rena, sobre a neve
@@ -2190,6 +2249,7 @@ function startFireworks() {
   fwRAF = requestAnimationFrame(tick);
 }
 function seasonBanner() {
+  if (isLove()) return loveBanner();
   if (seasonNow() === "reveillon") return reveillonBanner();
   if (seasonNow() !== "natal") return "";
   const key = "natal-" + new Date().getFullYear();
@@ -3186,7 +3246,8 @@ function openSettings() {
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
     ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do celular para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
-    ${seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
+    ${isLove() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam enquanto o nome for "Ruan e Lucas".</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
+      : seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
       : seasonNow() === "reveillon" ? `<label class="toggle"><span><b>Brilho e confetes de Ano Novo</b><small>Os efeitos animados da temporada. As cores douradas continuam até 4 de janeiro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
@@ -3225,7 +3286,7 @@ function openSettings() {
         else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       });
       const sfx = $("#season-fx", sh);
-      if (sfx) sfx.addEventListener("change", () => { S.seasonFx = sfx.checked; save(); applySeason(); render(); });
+      if (sfx) sfx.addEventListener("change", () => { if (isLove()) S.loveFx = sfx.checked; else S.seasonFx = sfx.checked; save(); applySeason(); render(); });
       const remOn = $("#rem-on", sh), remTime = $("#rem-time", sh);
       if (remOn) remOn.addEventListener("change", async () => {
         S.reminder = Object.assign({ time: "21:00" }, S.reminder, { on: remOn.checked });
@@ -3241,7 +3302,11 @@ function openSettings() {
         save(); await scheduleReminders(); toast(`Lembrete às ${remTime.value}`);
       });
       const nameIn = sh.querySelector("#g-name");
-      nameIn.addEventListener("change", () => { S.name = nameIn.value.trim(); save(); render(); toast(S.name ? `Prazer, ${S.name}!` : "Nome removido"); });
+      nameIn.addEventListener("change", () => {
+        const was = isLove();
+        S.name = nameIn.value.trim(); save(); applySeason(); render();
+        toast(isLove() && !was ? "Tema de vocês ativado ♥" : S.name ? `Prazer, ${S.name}!` : "Nome removido");
+      });
       sh.addEventListener("click", async e => {
         const th = e.target.closest("[data-theme-opt]");
         if (th) {
@@ -3280,12 +3345,15 @@ function openSettings() {
         }
         if (e.target.closest("[data-cl-restore]")) {
           const slot = $(".cl-slot", sh);
+          if (slot.dataset.busy) return;
+          slot.dataset.busy = "1";
           try {
             const data = await cloudFetch();
             const ok = await inlineConfirm(slot, { text: `O backup da nuvem tem ${plural(data.books.length, "livro", "livros")}. Substituir os dados deste aparelho por ele?`, yes: "Restaurar", danger: true });
             if (!ok) return;
             applyRestored(data); $("#cl-box", sh).innerHTML = cloudBoxHTML(); toast("Backup restaurado");
           } catch (err) { slot.innerHTML = `<p class="note err">${err.code === "repo" ? "Ainda não há backup nesse repositório." : (CLOUD_MSG[err.code] || CLOUD_MSG.rede)}</p>`; }
+          finally { delete slot.dataset.busy; }
           return;
         }
         if (e.target.closest("[data-cl-versions]")) { closeLayer(); setTimeout(openVersions, 300); return; }
@@ -3308,7 +3376,7 @@ function openSettings() {
               if (!data || !Array.isArray(data.books) || !Array.isArray(data.log)) throw new Error("formato");
               const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Este backup tem ${plural(data.books.length, "livro", "livros")}. Substituir os dados atuais por ele?`, yes: "Restaurar", danger: true });
               if (!ok) return;
-              S = Object.assign(defaultState(), data, { demo: false, demoDismissed: true }); normalizeAll(); applyTheme();
+              S = Object.assign(defaultState(), data, { demo: false, demoDismissed: true }); normalizeAll(); applyTheme(); applySeason();
               coverCache.clear(); save(); closeLayer(); render(); toast("Backup restaurado");
             } catch (err) { toast("Esse arquivo não é um backup do Marcador."); }
           };
@@ -3493,7 +3561,7 @@ function applyRestored(data) {
   S = Object.assign(defaultState(), data, { demo: false, demoDismissed: true });
   normalizeAll();
   delete S.backupAt;
-  applyTheme(); coverCache.clear();
+  applyTheme(); applySeason(); coverCache.clear();
   const raw = JSON.stringify(S);
   Object.assign(CLOUD, { lastHash: hashStr(raw) + ":" + raw.length, dirty: false, lastBooks: S.books.length });
   cloudSave(); storePut(S); render();
@@ -4261,7 +4329,8 @@ function celebrateSession(b, sec, dUnits) {
   const W = innerWidth, H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
   const css = getComputedStyle(document.documentElement);
-  const cols = seasonNow() === "reveillon" ? ["#C9A227", "#E6C462", "#F2D575", "#FFF1C4", "#B8892A", "#FFFFFF"]
+  const cols = isLove() ? ["#D9536F", "#F4A3B6", "#C2405C", "#FFC2D1", "#F08BA4", "#FFFFFF"]
+    : seasonNow() === "reveillon" ? ["#C9A227", "#E6C462", "#F2D575", "#FFF1C4", "#B8892A", "#FFFFFF"]
     : seasonNow() === "natal" ? ["#C8352F", "#2E6B47", "#F2C744", "#FBF7EE", "#74C095", "#E5463C"]
     : ["--accent", "--gold", "--rose", "--blue"].map(v => css.getPropertyValue(v).trim()).filter(Boolean).concat(["#E9C46A", "#F4A6B8"]);
   // os confetes sobem do pé da tela e caem devagar
@@ -4832,7 +4901,7 @@ function hideSplash() {
   if (!isNative && !window.MARCADOR_WEB && !S.books.length && !S.demoDismissed) seedDemo();
   normalizeAll();
   applySeason();
-  setInterval(() => { const had = document.documentElement.getAttribute("data-season") || ""; if (had !== seasonNow()) { applySeason(); render(); } }, 30 * 60e3);
+  setInterval(() => { const had = document.documentElement.getAttribute("data-season") || ""; if (had !== themeNow()) { applySeason(); render(); } }, 30 * 60e3);
   if (S.reminder && S.reminder.on) scheduleReminders();
   save();
   setTab("hoje");
