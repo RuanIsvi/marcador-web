@@ -689,7 +689,8 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
     var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     var season = forced === "natal" || forced === "reveillon" ? forced : (md >= 1201 && md <= 1226) ? "natal" : (md >= 1227 || md <= 104) ? "reveillon" : "";
     if (forced === "nenhum") season = "";
-    try { if (localStorage.getItem("marcador.duo") === d.getFullYear() + "-" + (d.getMonth() + 1)) season = "duo"; } catch (e) {}
+    try { if (!forced && localStorage.getItem("marcador.sazonal") === "off") season = ""; } catch (e) {}
+    try { if (localStorage.getItem("marcador.duo") === d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate()) season = "duo"; } catch (e) {}
     try { var ymd = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); if (localStorage.getItem("marcador.niver") === ymd) season = "niver"; } catch (e) {}
     if (season) document.documentElement.setAttribute("data-season", season);
   } catch (e) {}
@@ -2061,9 +2062,11 @@ document.addEventListener("fullscreenchange", () => {
    Natal: 1 a 26 de dezembro. Prévia a qualquer momento com ?tema=natal (e ?tema=nenhum para desligar).
    ===================================================================== */
 const SEASONS = [{ id: "natal", from: 1201, to: 1226 }, { id: "reveillon", from: 1227, to: 104 }];
-function seasonNow(d = new Date()) {
-  let forced = "";
-  try { forced = new URLSearchParams(location.search).get("tema") || ""; } catch (e) {}
+// a pessoa pode desligar os temas da época nas configurações (a prévia com ?tema= continua valendo)
+function seasonNow(d = new Date()) { return S.seasonOff && !seasonForced() ? "" : seasonCal(d); }
+function seasonForced() { try { return new URLSearchParams(location.search).get("tema") || ""; } catch (e) { return ""; } }
+function seasonCal(d = new Date()) {
+  const forced = seasonForced();
   if (forced === "nenhum") return "";
   if (SEASONS.some(x => x.id === forced)) return forced;
   const md = (d.getMonth() + 1) * 100 + d.getDate();
@@ -2101,7 +2104,7 @@ const seasonFxOn = () => bdayOn() ? S.niverFx !== false : isDuo() ? S.duoFx !== 
 let snowRAF = 0;
 function applySeason() {
   const id = themeNow(), root = document.documentElement;
-  try { const d = new Date(); localStorage.setItem("marcador.duo", id === "duo" ? d.getFullYear() + "-" + (d.getMonth() + 1) : ""); } catch (e) {}
+  try { const d = new Date(); localStorage.setItem("marcador.duo", id === "duo" ? d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() : ""); localStorage.setItem("marcador.sazonal", S.seasonOff ? "off" : "on"); } catch (e) {}
   try { const d = new Date(); localStorage.setItem("marcador.niver", id === "niver" ? d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() : ""); } catch (e) {}
   if (id) root.setAttribute("data-season", id); else root.removeAttribute("data-season");
   root.setAttribute("data-season-fx", seasonFxOn() ? "on" : "off");
@@ -3325,10 +3328,11 @@ function openSettings() {
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
     ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do celular para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
+    <label class="toggle"><span><b>Temas da época</b><small>Natal, Réveillon e outras datas especiais mudam as cores e os enfeites do app. Desligado, o Marcador fica sempre no visual padrão.</small></span><input type="checkbox" id="season-on" ${S.seasonOff ? "" : "checked"}><i aria-hidden="true"></i></label>
     ${isBirthday() ? `<label class="toggle"><span><b>Tema de aniversário 🎈</b><small>Cores de festa e balões só por hoje. Amanhã o app volta ao tema de sempre.</small></span><input type="checkbox" id="bday-on" ${bdayOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     ${bdayOn() ? "" : isDuo() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam enquanto os dois nomes estiverem aqui.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
-      : seasonNow() === "natal" ? `<label class="toggle"><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
-      : seasonNow() === "reveillon" ? `<label class="toggle"><span><b>Brilho e confetes de Ano Novo</b><small>Os efeitos animados da temporada. As cores douradas continuam até 4 de janeiro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
+      : seasonCal() === "natal" ? `<label class="toggle" id="season-fx-wrap" ${S.seasonOff ? "hidden" : ""}><span><b>Neve e luzes de Natal</b><small>Os efeitos animados da temporada. As cores natalinas continuam até 26 de dezembro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
+      : seasonCal() === "reveillon" ? `<label class="toggle" id="season-fx-wrap" ${S.seasonOff ? "hidden" : ""}><span><b>Brilho e confetes de Ano Novo</b><small>Os efeitos animados da temporada. As cores douradas continuam até 4 de janeiro.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="field"><span>Qual é o seu nome?</span><input class="input" id="g-name" autocomplete="given-name" maxlength="40" placeholder="Como o app deve te chamar" value="${esc(S.name || "")}"></label>
     <label class="field"><span>Data de nascimento <small class="muted">(opcional)</small></span><input class="input" id="g-birth" type="date" max="${iso(new Date())}" value="${esc(S.birth || "")}" style="max-width:200px"><small class="muted small">Fica só neste aparelho. No seu dia, o Marcador sugere um tema de festa.</small></label>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
@@ -3365,6 +3369,12 @@ function openSettings() {
         S.immersive = imm.checked; save();
         if (imm.checked) enterImmersive(); // o toque no interruptor já vale como gesto
         else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      });
+      const son = $("#season-on", sh);
+      son.addEventListener("change", () => {
+        S.seasonOff = !son.checked; save(); applySeason(); render();
+        const w = $("#season-fx-wrap", sh); if (w) w.hidden = S.seasonOff;
+        toast(S.seasonOff ? "Temas da época desligados" : seasonNow() ? "Tema da época de volta ✨" : "Temas da época ligados");
       });
       const sfx = $("#season-fx", sh);
       if (sfx) sfx.addEventListener("change", () => { if (isDuo()) S.duoFx = sfx.checked; else S.seasonFx = sfx.checked; save(); applySeason(); render(); });
