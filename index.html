@@ -1437,8 +1437,8 @@ function render() {
   if (tab === "hoje") { v.innerHTML = viewHoje(); if (S.focus) tickBanner(); }
   else if (tab === "estante") v.innerHTML = viewEstante();
   else if (tab === "descobrir") { v.innerHTML = viewDescobrir(); discLoad(); }
-  if (tab === "hoje" && document.getElementById("rv-fw")) requestAnimationFrame(startFireworks);
   else v.innerHTML = viewDesempenho();
+  if (tab === "hoje" && document.getElementById("rv-fw")) requestAnimationFrame(startFireworks);
 }
 
 function quoteOfDay(d = new Date()) {
