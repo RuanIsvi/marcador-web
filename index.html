@@ -477,10 +477,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .brand-mark, .sp-mark { position: relative; display: inline-flex; }
 /* relógio discreto, só no modo imersivo (quando as barras do celular somem) */
 .top-right { display: flex; align-items: center; gap: 6px; }
-.clock { font-size: 13.5px; font-weight: 600; color: var(--ink-soft); opacity: .8; letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-.clock[hidden], .clock [hidden] { display: none !important; }
-.clock .sep { opacity: .45; font-weight: 400; margin-right: 6px; }
-.clock .chg { display: inline-block; width: 8px; height: 11px; margin-right: 3px; vertical-align: -1px; color: var(--accent); }
 .season-hat { display: none; position: absolute; pointer-events: none; }
 .brand-mark .season-hat { width: 27px; height: 21.6px; left: -3px; top: -11.8px; }
 .sp-mark .season-hat { width: 81px; height: 64.8px; left: -9px; top: -35.4px; }
@@ -829,7 +825,7 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
       <span class="brand-mark"><svg viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg><svg class="niver-hat" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 2 15 20H1z" fill="#6A4BC4"/><path d="M5.2 9.2 10 7.4M3.6 13.6l8.6-3.2M2.2 17.8 13.6 13.6" stroke="#F2C744" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="2.2" r="2.2" fill="#E9962E"/><rect x="0" y="18.6" width="16" height="3" rx="1.5" fill="#EE5D7A"/></svg><svg class="duo-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.4 10.3 19.9C4.2 14.4 0 10.6 0 6 0 2.6 2.6 0 6 0c1.9 0 3.8.9 5 2.3h2C14.2.9 16.1 0 18 0c3.4 0 6 2.6 6 6 0 4.6-4.2 8.4-10.3 13.9z"/></svg></span>
       Marcador
     </div>
-    <span class="top-right"><span class="clock" id="clock" hidden><time id="clock-t" aria-label="Hora atual"></time><span id="clock-b" hidden><span class="sep" aria-hidden="true">|</span><span id="clock-bv" aria-label="Bateria"></span></span></span>
+    <span class="top-right">
     <button class="icon-btn" id="btn-settings" aria-label="Metas e ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button></span>
@@ -2230,51 +2226,6 @@ function openUpdate(id) {
 
 
 /* =====================================================================
-   Modo imersivo (tela cheia): opcional, só no Android/navegadores que permitem.
-   O navegador exige um toque da pessoa antes de entrar em tela cheia.
-   ===================================================================== */
-const canImmersive = () => !isNative && !!document.documentElement.requestFullscreen && !/iPhone|iPad|iPod/i.test(navigator.userAgent || "");
-function enterImmersive() {
-  if (!S.immersive || !canImmersive() || document.fullscreenElement) return;
-  try { document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); } catch (e) {}
-}
-document.addEventListener("pointerup", enterImmersive, true);
-// relógio no topo enquanto estiver em tela cheia, no formato de hora do próprio celular
-let clockTimer = 0;
-function tickClock() {
-  const el = document.getElementById("clock-t"); if (!el) return;
-  const now = new Date();
-  el.textContent = now.toLocaleTimeString(navigator.language || "pt-BR", { hour: "numeric", minute: "2-digit" });
-  el.dateTime = now.toISOString();
-  clearTimeout(clockTimer);
-  clockTimer = setTimeout(tickClock, (60 - now.getSeconds()) * 1000 + 50); // vira junto com o minuto
-}
-// bateria: o Chrome e os navegadores baseados nele informam; onde não houver, aparece só a hora
-let battery = null;
-function showBattery() {
-  const box = document.getElementById("clock-b"), v = document.getElementById("clock-bv");
-  if (!box || !battery) return;
-  const pct = Math.round(battery.level * 100);
-  v.innerHTML = `${battery.charging ? '<svg class="chg" viewBox="0 0 8 11" aria-label="carregando"><path d="M5 0 0 6.2h3L2.6 11 8 4.6H4.9z" fill="currentColor"/></svg>' : ""}${pct}%`;
-  box.hidden = false;
-}
-async function watchBattery() {
-  if (battery || !navigator.getBattery) return;
-  try {
-    battery = await navigator.getBattery();
-    battery.addEventListener("levelchange", showBattery);
-    battery.addEventListener("chargingchange", showBattery);
-    showBattery();
-  } catch (e) { battery = null; }
-}
-document.addEventListener("fullscreenchange", () => {
-  const el = document.getElementById("clock"); if (!el) return;
-  const on = !!document.fullscreenElement;
-  el.hidden = !on;
-  if (on) { tickClock(); watchBattery(); showBattery(); } else clearTimeout(clockTimer);
-});
-
-/* =====================================================================
    Temporadas: o app muda sozinho conforme a data (sem precisar de atualização)
    Natal: 1 a 26 de dezembro. Prévia a qualquer momento com ?tema=natal (e ?tema=nenhum para desligar).
    ===================================================================== */
@@ -3544,7 +3495,6 @@ function openSettings() {
     <div class="field"><span>Aparência</span>
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
-    ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do sistema para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="toggle"><span><b>Temas da época</b><small>Natal, Réveillon e outras datas especiais mudam as cores e os enfeites do app. Desligado, o Marcador fica sempre no visual padrão.</small></span><input type="checkbox" id="season-on" ${S.seasonOff ? "" : "checked"}><i aria-hidden="true"></i></label>
     ${isBirthday() ? `<label class="toggle"><span><b>Tema de aniversário 🎈</b><small>Cores de festa e balões só por hoje. Amanhã o app volta ao tema de sempre.</small></span><input type="checkbox" id="bday-on" ${bdayOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     ${bdayOn() ? "" : isDuo() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam enquanto os dois nomes estiverem aqui.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
@@ -3580,12 +3530,6 @@ function openSettings() {
     onMount: sh => {
       sh.addEventListener("change", e => {
         if (e.target.id === "cl-auto") { CLOUD.auto = e.target.checked; cloudSave(); if (CLOUD.auto && CLOUD.dirty) cloudSchedule(2000); }
-      });
-      const imm = $("#immersive", sh);
-      if (imm) imm.addEventListener("change", () => {
-        S.immersive = imm.checked; save();
-        if (imm.checked) enterImmersive(); // o toque no interruptor já vale como gesto
-        else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       });
       const son = $("#season-on", sh);
       son.addEventListener("change", () => {
