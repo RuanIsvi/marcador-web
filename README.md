@@ -34,6 +34,7 @@
 - **Status de leitura.** Não lido, desejo adquirir, lendo, lido, relendo ou abandonado.
 - **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
 - **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
+- **Leitor de PDF e EPUB.** Nos livros digitais, abra o arquivo do livro direto no modo foco e leia com o tempo contando. Ao encerrar, o app sugere a página onde você parou. O arquivo é aberto só no seu aparelho e não fica salvo nem é enviado.
 - **Descobrir.** Recomendações a partir da sua estante e o próximo volume das séries que você lê. Gostou de um? Toque em "Quero ler".
 - **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
 - **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
@@ -75,6 +76,8 @@ O Marcador é um app web: você instala direto pelo navegador, sem loja de aplic
 | **Backup na nuvem** | Opcional. Salva automaticamente num repositório **privado da sua própria conta** do GitHub, e cada backup fica guardado como uma versão. |
 | **Backup em arquivo** | Exporta um arquivo com todos os seus dados, para guardar onde quiser. |
 
+Ao abrir um PDF ou EPUB no modo foco, o arquivo é lido só na memória do aparelho, enquanto o modo foco está aberto. Ele não é copiado, salvo nem enviado: o Marcador guarda apenas a página em que você parou.
+
 Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open Library e à BrasilAPI. Ao escanear, a imagem da câmera é lida no próprio aparelho e não sai dele. Para as recomendações, só os nomes dos autores, os assuntos e as séries dos seus livros são pesquisados. Os detalhes estão em **Ajustes → Privacidade e dados**.
 
 <br>
@@ -84,13 +87,19 @@ Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open 
 <details>
 <summary><b>Preciso de internet para usar?</b></summary>
 <br>
-Só para buscar livros e para o backup na nuvem. Todo o resto funciona offline.
+Só para buscar livros e para o backup na nuvem. Todo o resto funciona offline. O leitor de PDF e EPUB precisa de internet apenas na primeira vez que você abre um arquivo.
 </details>
 
 <details>
 <summary><b>Troquei de celular. Como levo meus livros?</b></summary>
 <br>
 Com o backup na nuvem, conecte o mesmo repositório no celular novo e escolha <b>Restaurar esse backup</b>. Com o backup em arquivo, use <b>Exportar backup</b> no celular antigo e <b>Restaurar backup</b> no novo.
+</details>
+
+<details>
+<summary><b>Consigo abrir meus livros do Kindle no Marcador?</b></summary>
+<br>
+Não. Livros comprados na Amazon, no Google Play Livros ou no Apple Books têm proteção (DRM) e só abrem nos apps dessas lojas. O leitor do Marcador abre PDF e EPUB sem proteção, como apostilas, livros de domínio público e e-books vendidos sem DRM. Para os livros do Kindle, continue lendo no Kindle e registre o progresso no Marcador, como sempre.
 </details>
 
 <details>
@@ -114,5 +123,5 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <br>
 
 <p align="center">
-  <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Isvi</a> · 2026</sub>
+  <sub>Feito por <a href="https://github.com/ruanisvi">Lucas Santos</a> · 2026</sub>
 </p>
