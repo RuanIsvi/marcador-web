@@ -31,7 +31,7 @@
 
 * **Estante completa.** Cadastre livros buscando pelo título, pelo autor ou pelo ISBN, digitando ou escaneando o código de barras. A capa e os dados vêm sozinhos.
 * **Físico, digital e audiolivro.** Progresso por página no físico, por página ou porcentagem no digital, por porcentagem ou capítulo no audiolivro. O que você ouve conta à parte do que você lê.
-* **Status de leitura.** Pendente, desejo adquirir, em andamento, concluído, relendo ou abandonado.
+* **Status de leitura.** Pendente, desejo adquirir, em andamento, concluído, revisitando ou abandonado.
 * **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
 * **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
 * **Leitor de PDF e EPUB.** Nos livros digitais, abra o arquivo do livro direto no modo foco e leia com o tempo contando. Ao encerrar, o app sugere a página onde você parou. O arquivo é aberto só no seu aparelho e não fica salvo nem é enviado.

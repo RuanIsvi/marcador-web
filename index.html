@@ -895,7 +895,7 @@ const STATUS = {
   desejo: "Desejo adquirir",
   lendo: "Em andamento",
   lido: "Concluído",
-  relendo: "Relendo",
+  relendo: "Revisitando",
   abandonado: "Abandonado"
 };
 const STATUS_ORDER = ["lendo", "relendo", "nao_lido", "desejo", "lido", "abandonado"];
@@ -2071,7 +2071,7 @@ function openBook(id) {
           if (k === b.status && k !== "lido") return;
           if (k === "lido" && b.status === "lido") return;
           if (k === "relendo" && (b.progress || 0) > 0 && b.status !== "lido") {
-            const ok = await inlineConfirm($(".confirm-slot", sh), { text: "Relendo zera o progresso para começar de novo. Continuar?", yes: "Reler do início" });
+            const ok = await inlineConfirm($(".confirm-slot", sh), { text: "Revisitar zera o progresso para começar de novo. Continuar?", yes: "Recomeçar do início" });
             if (!ok) return;
           }
           setStatus(b, k);
