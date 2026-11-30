@@ -738,6 +738,41 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
   .shelf-item:hover .cover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(var(--shadow), .22); }
   .fab:hover { transform: scale(1.06); }
 }
+
+/* ---------- Leitor de PDF e EPUB (modo foco) ---------- */
+.fx-read { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.fx-read .btn { width: 100%; min-height: 52px; font-size: 16px; gap: 10px; }
+.fx-read .btn svg { width: 20px; height: 20px; flex: none; }
+.fx-read small { color: var(--ink-soft); font-size: 13.5px; line-height: 1.4; }
+.fx-read .link { background: none; border: 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; padding: 4px; cursor: pointer; }
+.rd { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--paper);
+  padding-top: var(--sat); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.rd-top { display: flex; align-items: center; gap: 10px; padding: 8px max(10px, env(safe-area-inset-left, 0px)) 8px 10px; border-bottom: 1px solid var(--line); min-height: 56px; }
+.rd-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rd-title b { font-family: var(--display); font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-title span { color: var(--ink-soft); font-size: 13px; }
+.rd-clock { font-size: 14px; color: var(--ink-soft); padding: 4px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); white-space: nowrap; }
+.rd-clock.paused { opacity: .6; }
+.rd-font { display: flex; gap: 2px; }
+.rd-font button { width: 38px; height: 38px; border-radius: 10px; border: 0; background: none; color: var(--ink); font-family: var(--display); font-weight: 600; cursor: pointer; }
+.rd-font button:first-child { font-size: 14px; } .rd-font button:last-child { font-size: 19px; }
+.rd-stage { position: relative; flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.rd-stage canvas { display: block; margin: 0 auto; background: #fff; box-shadow: 0 2px 14px rgba(var(--shadow), .18); }
+.rd[data-kind="pdf"] .rd-stage { padding: 12px 0 24px; }
+.rd[data-kind="epub"] .rd-stage { overflow: hidden; padding: 6px 18px 0; }
+#rd-epub { height: 100%; }
+.rd-zone { position: absolute; top: 0; bottom: 0; width: 22%; z-index: 3; background: none; border: 0; padding: 0; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.rd-zone.l { left: 0; } .rd-zone.r { right: 0; }
+.rd-zone:focus, .rd-zone:focus-visible { outline: none; }
+.rd[data-kind="pdf"] .rd-zone { position: fixed; top: calc(var(--sat) + 120px); bottom: 64px; }
+.rd-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--line); min-height: 52px; }
+.rd-bar button { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; font-size: 15px; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.rd-bar button:disabled { opacity: .35; cursor: default; }
+.rd-bar span { color: var(--ink-soft); font-size: 14px; }
+.rd-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink-soft); }
+.fx-sugg { color: var(--accent); font-weight: 600; }
+.fx-read .err-txt { color: var(--rose); font-weight: 600; }
+@media (min-width: 1000px) { .rd-stage canvas { max-width: calc(100% - 48px); } .rd[data-kind="epub"] .rd-stage { padding: 18px max(48px, calc(50% - 460px)) 0; } }
 </style>
 
 <script>
@@ -4849,6 +4884,235 @@ async function scheduleReminders(askPermission) {
 async function cancelNotif() { const LN = Plug("LocalNotifications"); if (LN) { try { await LN.cancel({ notifications: [{ id: NOTIF_ID }] }); } catch (e) {} } }
 function stopFocusSideEffects() { cancelNotif(); keepAwake(false); }
 
+/* =====================================================================
+   Leitor de PDF e EPUB: abre um arquivo do aparelho dentro do modo foco.
+   O arquivo nunca é salvo nem enviado: fica só na memória enquanto o modo foco está aberto.
+   Guardamos apenas onde a pessoa parou (página ou posição), para retomar.
+   ===================================================================== */
+const RD = { bookId: null, kind: "", name: "", pdf: null, epub: null, page: 1, pages: 0, cfi: "", pct: null, open: false };
+const libP = {};
+function loadLib(src, ok) {
+  if (ok()) return Promise.resolve();
+  if (!libP[src]) libP[src] = new Promise((res, rej) => {
+    const sc = document.createElement("script");
+    sc.src = src;
+    sc.onload = () => ok() ? res() : rej(new Error(src));
+    sc.onerror = () => { delete libP[src]; rej(new Error(src)); };
+    document.head.appendChild(sc);
+  });
+  return libP[src];
+}
+async function pdfLib() { await loadLib("leitor-pdf.js", () => !!window.pdfjsLib); pdfjsLib.GlobalWorkerOptions.workerSrc = "leitor-pdf-worker.js"; return pdfjsLib; }
+async function epubLib() { await loadLib("leitor-jszip.js", () => !!window.JSZip); await loadLib("leitor-epub.js", () => !!window.ePub); return window.ePub; }
+function readerFree() {
+  try { RD.epub && RD.epub.destroy(); } catch (e) {}
+  try { RD.pdf && RD.pdf.destroy(); } catch (e) {}
+  Object.assign(RD, { bookId: null, kind: "", name: "", pdf: null, epub: null, page: 1, pages: 0, cfi: "", pct: null, open: false });
+}
+const readerReady = id => RD.bookId === id && !!(RD.pdf || RD.epub);
+const canReadFile = b => fmtOf(b) === "digital";
+// Chrome/Edge no computador: lembra ONDE o arquivo está (não guarda cópia) e só pede confirmação
+const canRemember = () => "showOpenFilePicker" in window;
+async function rememberedHandle(bookId) {
+  if (!canRemember()) return null;
+  try { const h = await kvGet("fh:" + bookId); return h && typeof h.getFile === "function" ? h : null; } catch (e) { return null; }
+}
+async function fileFromHandle(h) {
+  try {
+    let p = await h.queryPermission({ mode: "read" });
+    if (p !== "granted") p = await h.requestPermission({ mode: "read" });
+    return p === "granted" ? await h.getFile() : null;
+  } catch (e) { return null; }
+}
+async function pickBookFile(bookId) {
+  if (canRemember()) {
+    try {
+      const [h] = await showOpenFilePicker({ multiple: false, types: [{ description: "Livro (PDF ou EPUB)", accept: { "application/pdf": [".pdf"], "application/epub+zip": [".epub"] } }] });
+      kvPut("fh:" + bookId, h);
+      return await h.getFile();
+    } catch (e) { if (e && e.name === "AbortError") return null; }
+  }
+  return new Promise(res => {
+    const i = document.createElement("input");
+    i.type = "file"; i.accept = ".pdf,.epub,application/pdf,application/epub+zip";
+    i.style.display = "none"; document.body.appendChild(i);
+    const done = f => { i.remove(); res(f); };
+    i.addEventListener("change", () => done(i.files && i.files[0] || null));
+    i.addEventListener("cancel", () => done(null));
+    i.click();
+  });
+}
+// abre o arquivo na memória; devolve uma mensagem de erro amigável, ou "" se deu certo
+async function loadBookFile(b, file) {
+  readerFree();
+  let buf;
+  try { buf = await file.arrayBuffer(); } catch (e) { return "Não consegui ler esse arquivo."; }
+  const head = new Uint8Array(buf.slice(0, 5));
+  const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46; // %PDF
+  const isZip = head[0] === 0x50 && head[1] === 0x4B; // PK (EPUB é um zip)
+  const pos = (S.readPos || {})[b.id] || {};
+  try {
+    if (isPdf) {
+      const lib = await pdfLib();
+      const doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+      Object.assign(RD, { bookId: b.id, kind: "pdf", name: file.name, pdf: doc, pages: doc.numPages, page: Math.min(Math.max(1, pos.page || 1), doc.numPages) });
+      return "";
+    }
+    if (isZip) {
+      const ePub = await epubLib();
+      const zip = await JSZip.loadAsync(buf);
+      const enc = zip.file("META-INF/encryption.xml"), rights = zip.file("META-INF/rights.xml");
+      if (rights || (enc && /xmlenc#aes/i.test(await enc.async("string")))) return "Esse livro tem proteção (DRM), como os da Amazon, Google ou Apple. Só dá para abrir PDF e EPUB sem proteção.";
+      const book = ePub(buf);
+      await book.ready;
+      Object.assign(RD, { bookId: b.id, kind: "epub", name: file.name, epub: book, cfi: pos.cfi || "", pct: pos.pct != null ? pos.pct : null });
+      return "";
+    }
+    return "Esse arquivo não é PDF nem EPUB.";
+  } catch (e) {
+    readerFree();
+    if (e && e.name === "PasswordException") return "Esse PDF tem senha. Abra-o num leitor de PDF, salve uma cópia sem senha e tente de novo.";
+    if (e && /leitor-/.test(e.message || "")) return "Não consegui carregar o leitor. Confira a internet e tente de novo (só a primeira vez precisa de conexão).";
+    return "Não consegui abrir esse arquivo. Ele pode estar corrompido ou protegido.";
+  }
+}
+function savePos(b) {
+  S.readPos = S.readPos || {};
+  S.readPos[b.id] = RD.kind === "pdf" ? { page: RD.page, of: RD.pages } : { cfi: RD.cfi, pct: RD.pct };
+  save();
+}
+// sugestão de progresso a partir de onde a pessoa parou no arquivo
+function readerSuggestion(b) {
+  if (!readerReady(b.id)) return null;
+  const frac = RD.kind === "pdf" ? (RD.pages ? RD.page / RD.pages : null) : RD.pct;
+  if (isKindle(b)) return frac == null ? null : Math.round(frac * 1000) / 10;
+  if (RD.kind === "pdf") return RD.page;
+  return frac != null && b.pages ? Math.round(frac * b.pages) : null;
+}
+function readerWhere() {
+  if (RD.kind === "pdf") return `página ${RD.page} de ${RD.pages}`;
+  return RD.pct != null ? `${fmtN(Math.round(RD.pct * 1000) / 10, 1)}% do livro` : "";
+}
+const readerAt = () => RD.kind === "pdf" ? `na página ${RD.page} de ${RD.pages}` : RD.pct != null ? `em ${fmtN(Math.round(RD.pct * 1000) / 10, 1)}% do livro` : "";
+function openReader(b, onBack) {
+  const epub = RD.kind === "epub";
+  const html = `<div class="rd" data-kind="${RD.kind}">
+    <div class="rd-top">
+      <button class="icon-btn" data-rd-close aria-label="Voltar ao cronômetro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="rd-title"><b>${esc(b.title)}</b><span class="num" id="rd-pos"></span></div>
+      ${epub ? `<div class="rd-font" role="group" aria-label="Tamanho da letra"><button data-rd-font="-1" aria-label="Letra menor">A</button><button data-rd-font="1" aria-label="Letra maior">A</button></div>` : ""}
+      <span class="rd-clock num" id="rd-clock" title="Tempo da sessão"></span>
+    </div>
+    <div class="rd-stage" id="rd-stage">
+      ${epub ? `<div id="rd-epub"></div>` : `<canvas id="rd-canvas"></canvas>`}
+      <button class="rd-zone l" data-rd-prev aria-label="Página anterior"></button><button class="rd-zone r" data-rd-next aria-label="Próxima página"></button>
+    </div>
+    <div class="rd-bar"><button data-rd-prev>‹ Anterior</button><span class="num" id="rd-pos2"></span><button data-rd-next>Próxima ›</button></div>
+  </div>`;
+  let clock = null, rendition = null, task = null, onKey = null;
+  openLayer(html, {
+    full: true,
+    onClose: () => {
+      RD.open = false; clearInterval(clock); if (onBack) onBack();
+      if (onKey) document.removeEventListener("keydown", onKey);
+      try { task && task.cancel(); } catch (e) {}
+      try { rendition && rendition.destroy(); } catch (e) {}
+    },
+    onMount: root => {
+      RD.open = true;
+      const q = sel => root.querySelector(sel);
+      const showPos = () => {
+        const t = RD.kind === "pdf" ? `${RD.page} / ${RD.pages}` : RD.pct != null ? `${fmtN(Math.round(RD.pct * 100))}%` : "…";
+        q("#rd-pos").textContent = RD.name; q("#rd-pos2").textContent = t;
+        if (RD.kind === "pdf") { root.querySelectorAll("[data-rd-prev]").forEach(x => x.disabled = RD.page <= 1); root.querySelectorAll("[data-rd-next]").forEach(x => x.disabled = RD.page >= RD.pages); }
+      };
+      const tickClock = () => {
+        const f = S.focus, c = q("#rd-clock");
+        if (!f || !f.startTs) { c.textContent = ""; return; }
+        const el = focusElapsed(f);
+        c.textContent = fmtClock(f.mode === "timer" ? Math.max(0, f.duration * 1000 - el) : el);
+        c.classList.toggle("paused", !f.runningSince);
+      };
+      tickClock(); clock = setInterval(tickClock, 1000);
+      let go;
+      if (RD.kind === "pdf") {
+        const stage = q("#rd-stage"), cv = q("#rd-canvas"), ctx = cv.getContext("2d");
+        const draw = async n => {
+          RD.page = Math.min(Math.max(1, n), RD.pages); showPos();
+          try {
+            const page = await RD.pdf.getPage(RD.page);
+            const v1 = page.getViewport({ scale: 1 });
+            const w = stage.clientWidth - (IS_DESK() ? 48 : 0), h = stage.clientHeight - 36;
+            const scale = IS_DESK() ? Math.min(w / v1.width, h / v1.height) : w / v1.width; // celular: largura toda; computador: página inteira
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const vp = page.getViewport({ scale: scale * dpr });
+            try { task && task.cancel(); } catch (e) {}
+            cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+            cv.style.width = Math.floor(vp.width / dpr) + "px"; cv.style.height = Math.floor(vp.height / dpr) + "px";
+            task = page.render({ canvasContext: ctx, viewport: vp });
+            await task.promise;
+          } catch (e) { if (!e || e.name !== "RenderingCancelledException") console.warn(e); }
+          stage.scrollTop = 0;
+          savePos(b);
+        };
+        go = d => { if (RD.page + d >= 1 && RD.page + d <= RD.pages) draw(RD.page + d); };
+        draw(RD.page);
+        // deslizar para os lados vira a página (a rolagem para cima/baixo continua livre)
+        let sx = null, sy = 0;
+        stage.addEventListener("touchstart", e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null; }, { passive: true });
+        stage.addEventListener("touchend", e => {
+          if (sx == null) return;
+          const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+        });
+      } else {
+        const css = getComputedStyle(document.documentElement);
+        const ink = css.getPropertyValue("--ink").trim() || "#2A251E", paper = css.getPropertyValue("--paper").trim() || "#F7F0DC", acc = css.getPropertyValue("--accent").trim() || "#2E5B4F";
+        rendition = RD.epub.renderTo(q("#rd-epub"), { width: "100%", height: "100%", flow: "paginated", spread: IS_DESK() ? "auto" : "none", allowScriptedContent: false });
+        rendition.themes.default({
+          "html": { background: paper + " !important" },
+          "body": { color: ink + " !important", background: paper + " !important" },
+          "body *": { "line-height": "1.6" },
+          "p": { "font-family": "Georgia, 'Iowan Old Style', serif" },
+          "p, div, span, li, h1, h2, h3, h4, blockquote": { color: ink + " !important" },
+          "a": { color: acc + " !important" }
+        });
+        const fs = () => rendition.themes.fontSize((S.readFont || 100) + "%");
+        fs();
+        rendition.on("relocated", loc => {
+          RD.cfi = loc.start.cfi;
+          if (RD.epub.locations.length()) RD.pct = RD.epub.locations.percentageFromCfi(RD.cfi);
+          showPos(); savePos(b);
+        });
+        rendition.display(RD.cfi || undefined).catch(() => rendition.display());
+        // calcula as posições do livro em segundo plano, para mostrar a porcentagem
+        if (!RD.epub.locations.length()) RD.epub.locations.generate(1200).then(() => { if (RD.cfi) { RD.pct = RD.epub.locations.percentageFromCfi(RD.cfi); showPos(); savePos(b); } }).catch(() => {});
+        go = d => { d > 0 ? rendition.next() : rendition.prev(); };
+        let sx = null, sy = 0;
+        rendition.on("touchstart", e => { sx = e.changedTouches[0].screenX; sy = e.changedTouches[0].screenY; });
+        rendition.on("touchend", e => {
+          if (sx == null) return;
+          const dx = e.changedTouches[0].screenX - sx, dy = e.changedTouches[0].screenY - sy; sx = null;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+        });
+        rendition.on("keyup", e => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); });
+        root.addEventListener("click", e => {
+          const fb = e.target.closest("[data-rd-font]");
+          if (fb) { S.readFont = Math.max(80, Math.min(180, (S.readFont || 100) + Number(fb.dataset.rdFont) * 10)); save(); fs(); }
+        });
+      }
+      showPos();
+      onKey = e => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); };
+      document.addEventListener("keydown", onKey);
+      root.addEventListener("click", e => {
+        if (e.target.closest("[data-rd-prev]")) go(-1);
+        else if (e.target.closest("[data-rd-next]")) go(1);
+        else if (e.target.closest("[data-rd-close]")) closeLayer();
+      });
+    }
+  });
+}
+
 const PRESETS = [15, 25, 30, 45, 60];
 function openFocus(bookId) {
   if (S.focus && S.focus.bookId !== bookId) {
@@ -4882,11 +5146,12 @@ function openFocus(bookId) {
       <div class="fx-center"><div class="fx-time" id="fx-time">00:00</div><div class="fx-sub" id="fx-sub">Pronto para começar</div></div>
     </div>
     <div class="fx-actions" id="fx-actions"></div>
+    ${canReadFile(b) ? `<div class="fx-read" id="fx-read"></div>` : ""}
     <div class="fx-end" id="fx-end" hidden></div>
   </div>`;
   const el = openLayer(html, {
     full: true,
-    onClose: () => { clearInterval(tick); if (!S.focus) keepAwake(false); render(); if (S.focus) tickBanner(); },
+    onClose: () => { clearInterval(tick); readerFree(); if (!S.focus) keepAwake(false); render(); if (S.focus) tickBanner(); },
     onMount: root => {
       const q = id => root.querySelector(id);
       const bg = root.querySelector(".fx-bg");
@@ -4921,12 +5186,42 @@ function openFocus(bookId) {
         if (focusDone(f) && !finishing) finish(true);
       }
       function startTick() { clearInterval(tick); tick = setInterval(paint, 250); }
+      function startSession() {
+        primeAudio();
+        f.startTs = Date.now(); f.runningSince = Date.now(); f.elapsedMs = 0;
+        S.focus = f; save(); keepAwake(true); scheduleNotif(f); paint(); startTick();
+      }
+      const BOOK_ICO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>`;
+      async function paintRead(msg) {
+        const box = q("#fx-read");
+        if (!box || finishing) { if (box) box.innerHTML = ""; return; }
+        if (readerReady(b.id)) {
+          box.innerHTML = `<button class="btn btn-soft" data-rd-open>${BOOK_ICO}Voltar ao livro</button><small>${esc(RD.name)} · ${readerWhere()}</small>`;
+          return;
+        }
+        const h = await rememberedHandle(b.id);
+        box.innerHTML = `<button class="btn btn-soft" data-rd-pick${h ? "-saved" : ""}>${BOOK_ICO}${h ? `Abrir ${esc(h.name)}` : "Ler o arquivo do livro"}</button>
+          ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>PDF ou EPUB do seu aparelho. O arquivo não é salvo nem enviado.</small>`}
+          ${h ? `<button class="link" data-rd-pick>Escolher outro arquivo</button>` : ""}`;
+      }
+      async function openFile(file) {
+        if (!file) return;
+        const box = q("#fx-read");
+        box.innerHTML = `<small>Abrindo ${esc(file.name)}…</small>`;
+        const err = await loadBookFile(b, file);
+        if (err) { paintRead(err); return; }
+        if (!started()) startSession(); // abrir o livro já começa a contar o tempo
+        paintRead();
+        openReader(b, () => paintRead());
+      }
       function pauseNow() {
         if (f.runningSince) { f.elapsedMs = focusElapsed(f); f.runningSince = null; }
         cancelNotif(); save();
       }
       function finish(timeUp) {
+        if (RD.open) closeLayer(); // fecha o livro e mostra o fim da sessão
         finishing = true;
+        if (q("#fx-read")) q("#fx-read").innerHTML = "";
         pauseNow();
         clearInterval(tick);
         if (timeUp) chime();
@@ -4934,21 +5229,25 @@ function openFocus(bookId) {
         q("#fx-actions").innerHTML = ""; q("#fx-actions").dataset.state = "end";
         const sec = Math.round(focusElapsed(f) / 1000);
         const kin = isKindle(b), max = maxProg(b), cur = b.progress || 0;
+        let sug = readerSuggestion(b);
+        if (sug != null && max) sug = Math.min(max, sug);
+        const useSug = sug != null && sug !== cur;
         const end = q("#fx-end");
         end.hidden = false;
         end.innerHTML = `
           <span class="eyebrow">${timeUp ? "Tempo concluído" : "Sessão encerrada"}</span>
           <h3>Você ${isAudio(b) ? "ouviu" : "leu"} por ${fmtDur(sec)}</h3>
           <div class="field"><span>${unitAsk(b, "parou")}</span>
-            <div class="stepper"><button data-st="-1" aria-label="Menos um">−</button><input class="input" id="fx-page" type="number" inputmode="${kin ? "decimal" : "numeric"}" min="0" ${max ? `max="${max}"` : ""} value="${cur}"><button data-st="1" aria-label="Mais um">+</button></div>
+            <div class="stepper"><button data-st="-1" aria-label="Menos um">−</button><input class="input" id="fx-page" type="number" inputmode="${kin ? "decimal" : "numeric"}" min="0" ${max ? `max="${max}"` : ""} value="${useSug ? sug : cur}"><button data-st="1" aria-label="Mais um">+</button></div>
             <span class="muted small num" id="fx-page-info">antes: ${progLabel(b)}</span>
+            ${useSug ? `<span class="small fx-sugg">Sugestão do leitor: você parou ${esc(readerAt())}.${RD.kind === "pdf" && !kin ? " Confira: a numeração do arquivo pode ser diferente da do livro." : " Confira antes de salvar."}</span>` : ""}
           </div>
           <div class="btn-row"><button class="btn btn-soft" data-fx-discard>Descartar</button><button class="btn btn-primary" data-fx-save>Salvar sessão</button></div>
           <div class="confirm-slot"></div>`;
         const inp = end.querySelector("#fx-page");
         const info = end.querySelector("#fx-page-info");
         const upd = () => { const d = (Number(inp.value) || 0) - cur; info.textContent = `antes: ${progLabel(b)}${d ? ` · ${deltaTxt(b, d)}` : ""}`; };
-        inp.addEventListener("input", upd);
+        inp.addEventListener("input", upd); upd();
         end.addEventListener("click", async e => {
           const st = e.target.closest("[data-st]");
           if (st) { let v = (Number(inp.value) || 0) + Number(st.dataset.st); v = Math.max(0, max ? Math.min(max, v) : v); inp.value = v; upd(); }
@@ -4986,17 +5285,21 @@ function openFocus(bookId) {
         if (mn && !started()) { f.duration = Number(mn.dataset.fxMin) * 60; paint(); return; }
         const adj = e.target.closest("[data-fx-adj]");
         if (adj && !started()) { f.duration = Math.max(5 * 60, Math.min(240 * 60, f.duration + Number(adj.dataset.fxAdj) * 60)); paint(); return; }
-        if (e.target.closest("[data-fx-start]")) {
-          primeAudio();
-          f.startTs = Date.now(); f.runningSince = Date.now(); f.elapsedMs = 0;
-          S.focus = f; save(); keepAwake(true); scheduleNotif(f); paint(); startTick(); return;
+        if (e.target.closest("[data-fx-start]")) { startSession(); return; }
+        if (e.target.closest("[data-rd-open]")) { openReader(b, () => paintRead()); return; }
+        if (e.target.closest("[data-rd-pick-saved]")) {
+          const h = await rememberedHandle(b.id);
+          const file = h ? await fileFromHandle(h) : null;
+          if (file) openFile(file); else openFile(await pickBookFile(b.id));
+          return;
         }
+        if (e.target.closest("[data-rd-pick]")) { openFile(await pickBookFile(b.id)); return; }
         if (e.target.closest("[data-fx-pause]")) { pauseNow(); paint(); return; }
         if (e.target.closest("[data-fx-resume]")) { primeAudio(); f.runningSince = Date.now(); save(); keepAwake(true); scheduleNotif(f); paint(); return; }
         if (e.target.closest("[data-fx-stop]")) { finish(false); return; }
         if (e.target.closest("[data-fx-close]")) { closeLayer(); return; }
       });
-      paint();
+      paint(); paintRead();
       if (started()) { if (f.runningSince) keepAwake(true); startTick(); }
     }
   });
