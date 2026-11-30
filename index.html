@@ -891,10 +891,10 @@ const isNative = !!(window.Capacitor && typeof Capacitor.isNativePlatform === "f
 const Plug = name => (isNative && Capacitor.Plugins && Capacitor.Plugins[name]) || null;
 
 const STATUS = {
-  nao_lido: "Não lido",
+  nao_lido: "Pendente",
   desejo: "Desejo adquirir",
-  lendo: "Lendo",
-  lido: "Lido",
+  lendo: "Em andamento",
+  lido: "Concluído",
   relendo: "Relendo",
   abandonado: "Abandonado"
 };
@@ -2214,7 +2214,7 @@ function openUpdate(id) {
           render();
           if (reached) {
             $$(".btn-row", sh).forEach(x => x.remove());
-            const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Você chegou ao fim de <b>${esc(b.title)}</b>. Marcar como lido hoje?`, yes: "Marcar como lido", no: "Ainda não" });
+            const ok = await inlineConfirm($(".confirm-slot", sh), { text: `Você chegou ao fim de <b>${esc(b.title)}</b>. Marcar como concluído hoje?`, yes: "Marcar como concluído", no: "Ainda não" });
             if (ok) { setStatus(b, "lido"); render(); }
             closeLayer();
             if (ok) celebrate(b.id);
@@ -2903,7 +2903,7 @@ function openDiscItem(it) {
     </div>
     ${it.desc ? `<div class="disc-desc">${esc(it.desc.replace(/<[^>]+>/g, ""))}</div>` : ""}
     ${has ? `<p class="note">Esse livro já está na sua estante.</p>` : `<div class="btn-row"><button class="btn btn-soft" data-dadd="nao_lido">Já tenho</button><button class="btn btn-primary" data-dadd="desejo">Quero ler</button></div>
-    <p class="muted small" style="margin:0">“Quero ler” guarda o livro como <b>Desejo adquirir</b>. “Já tenho” coloca como <b>Não lido</b>.</p>
+    <p class="muted small" style="margin:0">“Quero ler” guarda o livro como <b>Desejo adquirir</b>. “Já tenho” coloca como <b>Pendente</b>.</p>
     <button class="btn btn-danger" data-dhide>Sem interesse</button>`}`;
   openLayer(html, {
     onMount: sh => sh.addEventListener("click", async e => {
@@ -5564,7 +5564,7 @@ function openFocus(bookId) {
             save();
             if (reached) {
               end.querySelectorAll(".btn-row").forEach(x => x.remove());
-              const ok = await inlineConfirm(end.querySelector(".confirm-slot"), { text: `Você chegou ao fim de <b>${esc(b.title)}</b>. Marcar como lido hoje?`, yes: "Marcar como lido", no: "Ainda não" });
+              const ok = await inlineConfirm(end.querySelector(".confirm-slot"), { text: `Você chegou ao fim de <b>${esc(b.title)}</b>. Marcar como concluído hoje?`, yes: "Marcar como concluído", no: "Ainda não" });
               if (ok) { setStatus(b, "lido"); closeLayer(); celebrate(b.id); toast(`Sessão salva: ${fmtDur(sec)}`); return; }
               // "ainda não": a sessão é comemorada do mesmo jeito
               closeLayer(); celebrateSession(b, sec, dUnits); return;
