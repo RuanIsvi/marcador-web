@@ -3725,21 +3725,34 @@ async function shareFile(name, base64, mime, title) {
     await SH.share({ title, dialogTitle: title, files: [w.uri] });
     return "shared";
   }
+  let file;
   try {
     const bin = mime === "application/json" ? new Blob([base64], { type: mime }) : await (await fetch(`data:${mime};base64,${base64}`)).blob();
-    const file = new File([bin], name, { type: mime });
+    file = new File([bin], name, { type: mime });
+  } catch (e) { return "fail"; }
+  const download = () => {
+    try {
+      const url = URL.createObjectURL(file), a = document.createElement("a");
+      a.href = url; a.download = name; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return "downloaded";
+    } catch (e) { return "fail"; }
+  };
+  // Android: o backup (.json) vai direto para Downloads. Alguns navegadores dizem que compartilham
+  // esse tipo de arquivo e depois recusam, então lá nem tentamos.
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+  if (isAndroid && mime === "application/json") return download();
+  try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title });
       return "shared";
     }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(file); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    return "downloaded";
   } catch (e) {
     if (e && e.name === "AbortError") return "cancel";
-    return "fail";
+    // o compartilhamento falhou: baixa o arquivo em vez de desistir
   }
+  return download();
 }
 /* =====================================================================
    Backup automático no GitHub (repositório privado do usuário)
