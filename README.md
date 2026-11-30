@@ -35,7 +35,7 @@
 * **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
 * **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
 * **Leitor de PDF e EPUB.** Nos livros digitais, abra o arquivo do livro direto no modo foco e leia com o tempo contando. Ao encerrar, o app sugere a página onde você parou. O arquivo é aberto só no seu aparelho e não fica salvo nem é enviado.
-* **Player de audiolivro.** Nos audiolivros, ouça seus arquivos MP3 ou M4B no modo foco, mesmo os divididos em várias partes, com velocidade de 0,75× a 2× e botões para voltar 15 s e avançar 30 s. O timer funciona como timer de soneca, e ao encerrar o app sugere onde você parou.
+* **Player de audiolivro.** Nos audiolivros, ouça seus arquivos MP3 ou M4B no modo foco, mesmo os divididos em várias partes, com velocidade de 0,75× a 2× e botões para voltar 15 s e avançar 30 s. O timer funciona como timer de soneca, e ao encerrar o app sugere onde você parou. Também dá para colar o link de um vídeo ou playlist do YouTube, que fica salvo no livro e retoma de onde parou. Pelo YouTube, o som para se a tela bloquear.
 * **Descobrir.** Recomendações a partir da sua estante e o próximo volume das séries que você lê. Gostou de um? Toque em "Quero ler".
 * **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
 * **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
@@ -78,6 +78,8 @@ O Marcador é um app web: você instala direto pelo navegador, sem loja de aplic
 |**Backup em arquivo**|Exporta um arquivo com todos os seus dados, para guardar onde quiser.|
 
 Ao abrir um PDF, EPUB ou audiolivro no modo foco, o arquivo é lido só na memória do aparelho, enquanto a sessão está aberta. Ele não é copiado, salvo nem enviado: o Marcador guarda apenas a página ou o minuto em que você parou.
+
+Ao usar um link do YouTube, o vídeo toca pelo modo de privacidade reforçada do YouTube (youtube-nocookie.com).
 
 Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open Library e à BrasilAPI. Ao escanear, a imagem da câmera é lida no próprio aparelho e não sai dele. Para as recomendações, só os nomes dos autores, os assuntos e as séries dos seus livros são pesquisados. Os detalhes estão em **Ajustes → Privacidade e dados**.
 

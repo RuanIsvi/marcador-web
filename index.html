@@ -793,6 +793,20 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 .pl-ctrl .pl-play svg { width: 34px; height: 34px; }
 .pl-speed { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
 .pl-err { color: var(--rose); font-weight: 600; text-align: center; }
+
+/* ---------- YouTube no foco do audiolivro ---------- */
+.yt-box { width: min(100%, 640px); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 12px 30px rgba(var(--shadow), .28); flex: none; }
+.yt-box iframe, .yt-box > div { width: 100%; height: 100%; border: 0; display: block; }
+.yt-err { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--ink-soft); max-width: 420px; }
+.yt-err a { color: var(--accent); font-weight: 600; }
+.yt-form { display: flex; gap: 8px; width: 100%; }
+.yt-form input { flex: 1; min-width: 0; }
+.fx-read .yt-or { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+.src-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.fx-read .src-pick .btn { min-height: 64px; justify-content: flex-start; text-align: left; padding: 10px 14px; gap: 12px; }
+.src-pick .btn span { display: flex; flex-direction: column; min-width: 0; }
+.src-pick .btn b { font-size: 15.5px; }
+.src-pick .btn small { font-size: 12.5px; color: var(--ink-soft); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 
 <script>
@@ -4857,7 +4871,7 @@ async function scheduleReminders(askPermission) {
   } catch (e) { return "fail"; }
 }
 async function cancelNotif() { const LN = Plug("LocalNotifications"); if (LN) { try { await LN.cancel({ notifications: [{ id: NOTIF_ID }] }); } catch (e) {} } }
-function stopFocusSideEffects() { cancelNotif(); keepAwake(false); if (typeof audioFree === "function") audioFree(); }
+function stopFocusSideEffects() { cancelNotif(); keepAwake(false); if (typeof audioFree === "function") { audioFree(); ytFree(); } }
 
 /* =====================================================================
    Leitor de PDF e EPUB: abre um arquivo do aparelho dentro do modo foco.
@@ -5211,7 +5225,7 @@ function audioSuggestion(b) {
   if (!audioReady(b.id)) return null;
   const fr = audioFrac(); if (fr == null) return null;
   if (isCap(b)) {
-    if (AU.files.length > 1) return AU.idx + 1 - (AU.el.duration && AU.el.currentTime / AU.el.duration < .9 ? 1 : 0); // partes = capítulos; conta só os terminados
+    if (AU.files.length > 1 && (!b.chapters || b.chapters === AU.files.length)) return AU.idx + 1 - (AU.el.duration && AU.el.currentTime / AU.el.duration < .9 ? 1 : 0); // partes = capítulos; conta só os terminados
     return b.chapters ? Math.floor(fr * b.chapters) : null;
   }
   return Math.round(fr * 1000) / 10;
@@ -5331,6 +5345,189 @@ function openPlayer(b, onBack) {
   });
 }
 
+/* =====================================================================
+   YouTube no foco do audiolivro: a pessoa cola o link de um vídeo ou playlist.
+   Usa o modo de privacidade reforçada (youtube-nocookie.com). O link e o minuto ficam salvos no livro.
+   Limite do YouTube: o som para com a tela bloqueada (só o Premium toca em segundo plano).
+   ===================================================================== */
+const YTS = { bookId: null, player: null, open: false, used: false, t: 0, dur: 0, i: 0, n: 1, err: 0 };
+function ytParse(raw) {
+  let u; try { u = new URL(String(raw || "").trim()); } catch (e) { return null; }
+  const h = u.hostname.replace(/^(www|m|music)\./, "");
+  let v = "", list = u.searchParams.get("list") || "";
+  if (h === "youtu.be") v = u.pathname.slice(1).split("/")[0];
+  else if (h === "youtube.com" || h === "youtube-nocookie.com") {
+    v = u.searchParams.get("v") || "";
+    const m = u.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{11})/); if (m) v = m[2];
+  } else return null;
+  if (v && !/^[\w-]{11}$/.test(v)) v = "";
+  if (list && !/^[\w-]{10,}$/.test(list)) list = "";
+  if (/^(RD|LL|WL)/.test(list)) list = ""; // mixes automáticos e listas pessoais não servem
+  return v || list ? { v, list } : null;
+}
+const ytWatchUrl = y => y.v ? `https://www.youtube.com/watch?v=${y.v}${y.list ? `&list=${y.list}` : ""}` : `https://www.youtube.com/playlist?list=${y.list}`;
+let ytApiP = null;
+function ytApi() {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (!ytApiP) ytApiP = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (e) {} res(window.YT); };
+    const sc = document.createElement("script");
+    sc.src = "https://www.youtube.com/iframe_api";
+    sc.onerror = () => { ytApiP = null; rej(new Error("yt")); };
+    document.head.appendChild(sc);
+    setTimeout(() => { if (!(window.YT && window.YT.Player)) { ytApiP = null; rej(new Error("yt")); } }, 20000);
+  });
+  return ytApiP;
+}
+function ytFree() {
+  try { YTS.player && YTS.player.destroy(); } catch (e) {}
+  Object.assign(YTS, { bookId: null, player: null, open: false, used: false, t: 0, dur: 0, i: 0, n: 1, err: 0 });
+}
+function ytSavePos(b, now) {
+  if (!YTS.used || YTS.bookId !== b.id) return;
+  if (!now && Date.now() - (YTS.lastSave || 0) < 5000) return;
+  YTS.lastSave = Date.now();
+  S.ytPos = S.ytPos || {};
+  S.ytPos[b.id] = { t: Math.floor(YTS.t), i: YTS.i, n: YTS.n, dur: Math.floor(YTS.dur || 0) };
+  save();
+}
+function ytFrac() { if (!YTS.dur) return null; const cur = Math.min(1, YTS.t / YTS.dur); return YTS.n > 1 ? (YTS.i + cur) / YTS.n : cur; }
+function ytSuggestion(b) {
+  if (!YTS.used || YTS.bookId !== b.id) return null;
+  const fr = ytFrac(); if (fr == null) return null;
+  if (isCap(b)) {
+    // vídeos = capítulos só quando a quantidade bate (ou o livro não diz quantos capítulos tem)
+    if (YTS.n > 1 && (!b.chapters || b.chapters === YTS.n)) return YTS.i + (YTS.dur && YTS.t / YTS.dur >= .9 ? 1 : 0);
+    return b.chapters ? Math.floor(fr * b.chapters) : null;
+  }
+  return Math.round(fr * 1000) / 10;
+}
+const hms = sec => { sec = Math.max(0, Math.floor(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = String(sec % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+function ytAt() {
+  const fr = ytFrac();
+  const pct = fr != null ? `${fmtN(Math.round(fr * 1000) / 10, 1)}% do livro` : "";
+  return YTS.n > 1 ? `no vídeo ${YTS.i + 1} de ${YTS.n}${pct ? ` (${pct})` : ""}` : `em ${hms(YTS.t)}${YTS.dur ? ` de ${hms(YTS.dur)}` : ""}${pct ? ` (${pct})` : ""}`;
+}
+function ytWhere() { return `${YTS.n > 1 ? `Vídeo ${YTS.i + 1} de ${YTS.n} · ` : ""}${hms(YTS.t)}`; }
+function openYouTube(b, onBack) {
+  const y = ytParse(b.yt); if (!y) return;
+  const pos = (S.ytPos || {})[b.id] || {};
+  if (YTS.bookId !== b.id) { ytFree(); Object.assign(YTS, { bookId: b.id, t: pos.t || 0, i: pos.i || 0, n: pos.n || 1, dur: pos.dur || 0 }); }
+  YTS.used = true;
+  const multi = () => YTS.n > 1;
+  const html = `<div class="rd pl" data-kind="youtube">
+    <div class="rd-top">
+      <button class="icon-btn" data-rd-close aria-label="Voltar ao cronômetro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="rd-title"><b>${esc(b.title)}</b><span>YOUTUBE</span></div>
+      <span class="rd-clock num" id="rd-clock" title="Tempo da sessão"></span>
+    </div>
+    <div class="pl-body">
+      <div class="yt-box"><div id="yt-host"></div></div>
+      <div class="pl-part num" id="pl-part"></div>
+      <div class="pl-seek"><input type="range" id="pl-seek" min="0" max="1000" value="0" aria-label="Posição"><div class="pl-times num"><span id="pl-cur">0:00</span><span id="pl-left"></span></div></div>
+      <div class="pl-ctrl">
+        <button data-pl="prev" aria-label="Vídeo anterior" hidden>${ICO.prev}</button>
+        <button class="pl-skip" data-pl="-15" aria-label="Voltar 15 segundos">${ICO.back}<span>15</span></button>
+        <button class="pl-play" data-pl="play" aria-label="Tocar">${ICO.play}</button>
+        <button class="pl-skip" data-pl="30" aria-label="Avançar 30 segundos">${ICO.fwd}<span>30</span></button>
+        <button data-pl="next" aria-label="Próximo vídeo" hidden>${ICO.next}</button>
+      </div>
+      <button class="pl-speed num" data-pl="rate" aria-label="Velocidade"></button>
+      <small class="muted small" style="text-align:center;max-width:420px">Pelo YouTube, o som para se a tela bloquear. O modo foco mantém a tela acesa.</small>
+    </div>
+  </div>`;
+  let clock = null, poll = null, seeking = false, onKey = null, ready = false;
+  openLayer(html, {
+    full: true,
+    onClose: () => {
+      YTS.open = false; clearInterval(clock); clearInterval(poll);
+      if (onKey) document.removeEventListener("keydown", onKey);
+      ytSavePos(b, true);
+      try { YTS.player && YTS.player.destroy(); } catch (e) {} YTS.player = null; // o vídeo para ao sair do player
+      if (onBack) onBack();
+    },
+    onMount: root => {
+      YTS.open = true;
+      const q = sel => root.querySelector(sel);
+      const fail = (txt) => {
+        q(".pl-body").innerHTML = `<div class="yt-err"><p>${txt}</p><a href="${ytWatchUrl(y)}" target="_blank" rel="noopener">Abrir no YouTube ↗</a><small>O cronômetro continua contando no modo foco.</small></div>`;
+      };
+      const tickClock = () => {
+        const f = S.focus, c = q("#rd-clock"); if (!c) return;
+        if (!f || !f.startTs) { c.textContent = ""; return; }
+        const e2 = focusElapsed(f);
+        c.textContent = fmtClock(f.mode === "timer" ? Math.max(0, f.duration * 1000 - e2) : e2);
+        c.classList.toggle("paused", !f.runningSince);
+      };
+      tickClock(); clock = setInterval(tickClock, 1000);
+      const P = () => YTS.player;
+      const paintP = () => {
+        if (!ready || !P() || !q("#pl-seek")) return;
+        let st = -1; try { st = P().getPlayerState(); YTS.t = P().getCurrentTime() || 0; YTS.dur = P().getDuration() || YTS.dur; const pl = P().getPlaylist(); if (pl && pl.length) { YTS.n = pl.length; YTS.i = Math.max(0, P().getPlaylistIndex()); } } catch (e) {}
+        q("#pl-part").textContent = multi() ? `Vídeo ${YTS.i + 1} de ${YTS.n}` : "";
+        if (!seeking) q("#pl-seek").value = YTS.dur ? Math.round(YTS.t / YTS.dur * 1000) : 0;
+        q("#pl-cur").textContent = hms(YTS.t);
+        let rate = 1; try { rate = P().getPlaybackRate() || 1; } catch (e) {}
+        q("#pl-left").textContent = YTS.dur ? "−" + hms((YTS.dur - YTS.t) / rate) : "";
+        const playing = st === 1 || st === 3;
+        const pb = q('[data-pl="play"]'); pb.innerHTML = playing ? ICO.pause : ICO.play; pb.setAttribute("aria-label", playing ? "Pausar" : "Tocar");
+        q('[data-pl="rate"]').textContent = `${String(rate).replace(".", ",")}×`;
+        q('[data-pl="prev"]').hidden = q('[data-pl="next"]').hidden = !multi();
+        q('[data-pl="next"]').disabled = YTS.i >= YTS.n - 1;
+        ytSavePos(b);
+      };
+      ytApi().then(YT => {
+        if (!YTS.open) return;
+        const vars = { playsinline: 1, rel: 0, modestbranding: 1, autoplay: 1, start: Math.floor(YTS.t) };
+        if (y.list) Object.assign(vars, { listType: "playlist", list: y.list, index: YTS.i });
+        YTS.player = new YT.Player(q("#yt-host"), {
+          host: "https://www.youtube-nocookie.com",
+          videoId: y.list && !y.v ? undefined : y.v,
+          playerVars: vars,
+          events: {
+            onReady: () => {
+              ready = true;
+              try { if (S.listenRate) P().setPlaybackRate(S.listenRate); if (YTS.t > 5) P().seekTo(YTS.t, true); P().playVideo(); } catch (e) {}
+              paintP(); poll = setInterval(paintP, 500);
+            },
+            onStateChange: () => paintP(),
+            onError: e => {
+              YTS.err = e.data;
+              fail(e.data === 101 || e.data === 150 ? "O dono desse vídeo não deixa ele tocar fora do YouTube." : e.data === 100 ? "Esse vídeo foi removido ou ficou privado." : "Não consegui tocar esse link.");
+            }
+          }
+        });
+      }).catch(() => fail("Não consegui carregar o YouTube. Confira a internet e tente de novo."));
+      const sk = q("#pl-seek");
+      sk.addEventListener("input", () => { seeking = true; q("#pl-cur").textContent = hms(sk.value / 1000 * (YTS.dur || 0)); });
+      sk.addEventListener("change", () => { try { if (YTS.dur) P().seekTo(sk.value / 1000 * YTS.dur, true); } catch (e) {} seeking = false; setTimeout(paintP, 200); });
+      const skip = sec => { try { const t = Math.max(0, (P().getCurrentTime() || 0) + sec); P().seekTo(YTS.dur ? Math.min(t, YTS.dur - 1) : t, true); } catch (e) {} setTimeout(paintP, 200); };
+      root.addEventListener("click", e => {
+        if (e.target.closest("[data-rd-close]")) { closeLayer(); return; }
+        const bt = e.target.closest("[data-pl]"); if (!bt || !ready || !P()) return;
+        const a = bt.dataset.pl;
+        try {
+          if (a === "play") { const st = P().getPlayerState(); st === 1 || st === 3 ? P().pauseVideo() : P().playVideo(); }
+          else if (a === "prev") { if (YTS.t > 4 || YTS.i === 0) P().seekTo(0, true); else P().previousVideo(); }
+          else if (a === "next") P().nextVideo();
+          else if (a === "rate") {
+            const avail = (P().getAvailablePlaybackRates() || RATES).filter(r => r >= .75 && r <= 2);
+            const list = avail.length ? avail : RATES, cur = P().getPlaybackRate();
+            const nx = list[(list.indexOf(cur) + 1) % list.length]; P().setPlaybackRate(nx); S.listenRate = nx; save();
+          }
+          else skip(Number(a));
+        } catch (err) {}
+        setTimeout(paintP, 150);
+      });
+      onKey = e => { if (e.target.closest && e.target.closest("input")) return; if (e.key === "ArrowRight") skip(30); if (e.key === "ArrowLeft") skip(-15); };
+      document.addEventListener("keydown", onKey);
+    }
+  });
+}
+// pausar a sessão também pausa o vídeo
+function ytPause() { try { YTS.player && YTS.player.pauseVideo(); } catch (e) {} }
+
 const PRESETS = [15, 25, 30, 45, 60];
 function openFocus(bookId) {
   if (S.focus && S.focus.bookId !== bookId) {
@@ -5369,7 +5566,7 @@ function openFocus(bookId) {
   </div>`;
   const el = openLayer(html, {
     full: true,
-    onClose: () => { clearInterval(tick); readerFree(); if (!S.focus) { keepAwake(false); audioFree(); } render(); if (S.focus) tickBanner(); },
+    onClose: () => { clearInterval(tick); readerFree(); if (!S.focus) { keepAwake(false); audioFree(); ytFree(); } render(); if (S.focus) tickBanner(); },
     onMount: root => {
       const q = id => root.querySelector(id);
       const bg = root.querySelector(".fx-bg");
@@ -5415,11 +5612,26 @@ function openFocus(bookId) {
         const box = q("#fx-read");
         if (!box || finishing) { if (box) box.innerHTML = ""; return; }
         if (canListenFile(b)) {
+          const YT_ICO = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor" opacity=".9"/><path d="M10 9v6l5-3z" fill="var(--card)"/></svg>`;
           if (audioReady(b.id)) { box.innerHTML = `<button class="btn btn-soft" data-au-open>${HEAD_ICO}Voltar ao player</button><small class="num">${AU.el.paused ? "Pausado" : "Tocando"} · ${audioWhere()}</small>`; return; }
+          if (ytForm) {
+            box.innerHTML = `<form class="yt-form" data-yt-form><input class="input" id="yt-url" type="url" inputmode="url" placeholder="Cole o link do YouTube" value="${esc(b.yt || "")}" autocomplete="off"><button class="btn btn-primary" type="submit">Abrir</button></form>
+              ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>Link de um vídeo ou de uma playlist. Fica salvo neste livro.</small>`}
+              <button class="link" data-yt-cancel>Cancelar</button>`;
+            setTimeout(() => { const i = q("#yt-url"); i && i.focus(); }, 50);
+            return;
+          }
+          // duas opções lado a lado: arquivo do aparelho ou link do YouTube
           const hs = await rememberedAudio(b.id);
-          box.innerHTML = `<button class="btn btn-soft" data-au-pick${hs ? "-saved" : ""}>${HEAD_ICO}${hs ? (hs.length > 1 ? `Ouvir as ${hs.length} partes de novo` : `Ouvir ${esc(hs[0].name)}`) : "Ouvir o arquivo do livro"}</button>
-            ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>MP3 ou M4B do seu aparelho. Se o livro vier em várias partes, selecione todas. Nada é salvo nem enviado.</small>`}
-            ${hs ? `<button class="link" data-au-pick>Escolher outros arquivos</button>` : ""}`;
+          const hasYT = !!(b.yt && ytParse(b.yt));
+          const yp = (S.ytPos || {})[b.id];
+          const ytInfo = YTS.used && YTS.bookId === b.id ? `YouTube: parou em ${ytWhere()}` : yp && (yp.t || yp.i) ? `YouTube: parou em ${(yp.n > 1 ? `vídeo ${yp.i + 1} · ` : "")}${hms(yp.t)}` : "";
+          box.innerHTML = `<div class="src-pick">
+              <button class="btn btn-soft" data-au-pick${hs ? "-saved" : ""}>${HEAD_ICO}<span><b>Arquivo</b><small>${hs ? (hs.length > 1 ? `${hs.length} partes` : esc(hs[0].name)) : "MP3 ou M4B"}</small></span></button>
+              <button class="btn btn-soft" data-${hasYT ? "yt-open" : "yt-edit"}>${YT_ICO}<span><b>YouTube</b><small>${hasYT ? "continuar" : "colar link"}</small></span></button>
+            </div>
+            ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>${ytInfo ? esc(ytInfo) + " · " : ""}Arquivos não são salvos nem enviados${hasYT ? "; o link fica salvo no livro" : ""}.</small>`}
+            ${hs || hasYT ? `<span class="yt-or">${hs ? `<button class="link" data-au-pick>Outros arquivos</button>` : ""}${hs && hasYT ? " · " : ""}${hasYT ? `<button class="link" data-yt-edit>Trocar o link</button>` : ""}</span>` : ""}`;
           return;
         }
         if (readerReady(b.id)) {
@@ -5430,6 +5642,11 @@ function openFocus(bookId) {
         box.innerHTML = `<button class="btn btn-soft" data-rd-pick${h ? "-saved" : ""}>${BOOK_ICO}${h ? `Abrir ${esc(h.name)}` : "Ler o arquivo do livro"}</button>
           ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>PDF ou EPUB do seu aparelho. O arquivo não é salvo nem enviado.</small>`}
           ${h ? `<button class="link" data-rd-pick>Escolher outro arquivo</button>` : ""}`;
+      }
+      let ytForm = false;
+      function openYT() {
+        if (!started()) startSession(); // começar a ouvir já começa a contar o tempo
+        openYouTube(b, () => paintRead());
       }
       async function openAudio(files) {
         if (!files || !files.length) return;
@@ -5454,11 +5671,12 @@ function openFocus(bookId) {
       }
       function pauseNow() {
         if (AU.el && audioReady(b.id)) AU.el.pause();
+        if (YTS.bookId === b.id) ytPause();
         if (f.runningSince) { f.elapsedMs = focusElapsed(f); f.runningSince = null; }
         cancelNotif(); save();
       }
       function finish(timeUp) {
-        if (RD.open || AU.open) closeLayer(); // fecha o livro/player e mostra o fim da sessão
+        if (RD.open || AU.open || YTS.open) closeLayer(); // fecha o livro/player e mostra o fim da sessão
         finishing = true;
         if (q("#fx-read")) q("#fx-read").innerHTML = "";
         pauseNow();
@@ -5468,7 +5686,8 @@ function openFocus(bookId) {
         q("#fx-actions").innerHTML = ""; q("#fx-actions").dataset.state = "end";
         const sec = Math.round(focusElapsed(f) / 1000);
         const kin = isKindle(b), max = maxProg(b), cur = b.progress || 0;
-        let sug = canListenFile(b) ? audioSuggestion(b) : readerSuggestion(b);
+        const viaYT = canListenFile(b) && YTS.used && YTS.bookId === b.id && !audioReady(b.id);
+        let sug = viaYT ? ytSuggestion(b) : canListenFile(b) ? audioSuggestion(b) : readerSuggestion(b);
         if (sug != null && max) sug = Math.min(max, sug);
         const useSug = sug != null && sug !== cur;
         const end = q("#fx-end");
@@ -5480,7 +5699,7 @@ function openFocus(bookId) {
             <div class="stepper"><button data-st="-1" aria-label="Menos um">−</button><input class="input" id="fx-page" type="number" inputmode="${kin ? "decimal" : "numeric"}" min="0" ${max ? `max="${max}"` : ""} value="${useSug ? sug : cur}"><button data-st="1" aria-label="Mais um">+</button></div>
             <span class="muted small num" id="fx-page-info">antes: ${progLabel(b)}</span>
             ${useSug ? (canListenFile(b)
-              ? `<span class="small fx-sugg">Sugestão do player: você parou ${esc(audioAt())}. Confira antes de salvar.</span>`
+              ? `<span class="small fx-sugg">Sugestão do player: você parou ${esc(viaYT ? ytAt() : audioAt())}. Confira antes de salvar.</span>`
               : `<span class="small fx-sugg">Sugestão do leitor: você parou ${esc(readerAt())}.${RD.kind === "pdf" && !kin ? " Confira: a numeração do arquivo pode ser diferente da do livro." : " Confira antes de salvar."}</span>`) : ""}
           </div>
           <div class="btn-row"><button class="btn btn-soft" data-fx-discard>Descartar</button><button class="btn btn-primary" data-fx-save>Salvar sessão</button></div>
@@ -5536,6 +5755,9 @@ function openFocus(bookId) {
           return;
         }
         if (e.target.closest("[data-au-pick]")) { openAudio(await pickAudioFiles(b.id)); return; }
+        if (e.target.closest("[data-yt-edit]")) { ytForm = true; paintRead(); return; }
+        if (e.target.closest("[data-yt-cancel]")) { ytForm = false; paintRead(); return; }
+        if (e.target.closest("[data-yt-open]")) { openYT(); return; }
         if (e.target.closest("[data-rd-pick-saved]")) {
           const h = await rememberedHandle(b.id);
           const file = h ? await fileFromHandle(h) : null;
@@ -5547,6 +5769,14 @@ function openFocus(bookId) {
         if (e.target.closest("[data-fx-resume]")) { primeAudio(); f.runningSince = Date.now(); save(); keepAwake(true); scheduleNotif(f); paint(); return; }
         if (e.target.closest("[data-fx-stop]")) { finish(false); return; }
         if (e.target.closest("[data-fx-close]")) { closeLayer(); return; }
+      });
+      root.addEventListener("submit", e => {
+        if (!e.target.closest("[data-yt-form]")) return;
+        e.preventDefault();
+        const url = q("#yt-url").value.trim();
+        if (!ytParse(url)) { paintRead("Esse não parece um link do YouTube. Copie o endereço do vídeo ou da playlist e cole aqui."); return; }
+        if (url !== b.yt) { b.yt = url; S.ytPos && delete S.ytPos[b.id]; if (YTS.bookId === b.id) ytFree(); save(); }
+        ytForm = false; paintRead(); openYT();
       });
       paint(); paintRead();
       if (started()) { if (f.runningSince) keepAwake(true); startTick(); }
