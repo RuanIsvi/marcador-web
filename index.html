@@ -109,6 +109,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap
 .num { font-variant-numeric: tabular-nums; }
 .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 
+
 /* ---------- Estrutura ---------- */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--sat); z-index: 30; background: var(--paper); }
 .topbar {
@@ -692,6 +693,51 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--nav-gap) + var(--sab) + 90px); transform: translate(-50%, 20px); opacity: 0; z-index: 80;
   background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Computador e telas largas ---------- */
+@media (min-width: 1000px) {
+  :root { --frame: 1200px; --side: 220px; --edge: max(28px, calc((100vw - var(--frame)) / 2 + 28px)); }
+  .topbar-in { max-width: var(--frame); padding-left: 28px; padding-right: 28px; height: 64px; }
+  .brand { font-size: 24px; }
+  main { max-width: var(--frame); padding-left: calc(28px + var(--side) + 48px); padding-right: 28px; padding-block: 32px 96px; }
+  /* barra de abas vira menu lateral */
+  .tabbar { left: var(--edge); right: auto; top: calc(var(--sat) + 64px + 32px); bottom: auto; width: var(--side); margin: 0; border-radius: 22px; }
+  .tabbar-in { height: auto; grid-template-columns: 1fr; grid-auto-rows: 52px; gap: 4px; }
+  .tab { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 0 16px; font-size: 15px; cursor: pointer; }
+  .tab svg { width: 22px; height: 22px; }
+  .tab-ind { left: 6px; right: 6px; width: auto; top: 6px; bottom: auto; height: 52px; transform: translateY(calc(var(--i, 1) * (100% + 4px))); }
+  .tab:active { transform: none; }
+  /* botão + no canto do conteúdo */
+  .fab { right: var(--edge); bottom: 32px; cursor: pointer; }
+  .dial { right: var(--edge); bottom: calc(32px + 56px + 14px); }
+  .toast { bottom: 40px; }
+  /* janelas no centro, em vez de subir de baixo */
+  .sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: min(620px, calc(100vw - 48px)); max-height: 86vh; border-radius: 22px;
+    padding: 22px 28px 28px; transform: translate(-50%, calc(-50% + 18px)); opacity: 0; transition: transform .24s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+    box-shadow: 0 24px 60px rgba(var(--shadow), .28); }
+  .open .sheet { transform: translate(-50%, -50%); opacity: 1; }
+  .sheet .grab { display: none; }
+  /* Hoje em duas colunas: frase e metas lado a lado */
+  #view[data-view="hoje"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  #view[data-view="hoje"] > * { grid-column: 1 / -1; }
+  #view[data-view="hoje"] > .quote-card { grid-column: 1; align-self: stretch; margin-top: 44px; display: flex; flex-direction: column; justify-content: center; }
+  #view[data-view="hoje"] > .sec-goals { grid-column: 2; }
+  .reading { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .r-item:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+  .greet h1 { font-size: 34px; }
+  /* Estante com mais livros por linha */
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 20px; }
+  /* Desempenho: calendário mais baixo, para caber na tela */
+  .cal-cell { aspect-ratio: auto; height: 66px; }
+}
+@media (min-width: 1000px) and (hover: hover) {
+  .tab:hover { color: var(--ink); }
+  .tab[aria-current="page"]:hover { color: var(--accent); }
+  .shelf-item, .cover-btn, .disc-item, .chip, button { cursor: pointer; }
+  .shelf-item .cover { transition: transform .2s ease, box-shadow .2s ease; }
+  .shelf-item:hover .cover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(var(--shadow), .22); }
+  .fab:hover { transform: scale(1.06); }
+}
 </style>
 
 <script>
@@ -1374,7 +1420,7 @@ function enableSwipeDown(sheet, scrim, entry) {
     const ddy = t.clientY - startY, ddx = t.clientX - startX;
     if (!dragging) {
       // só começa se o movimento for para baixo, mais vertical que horizontal, e a folha estiver no topo
-      if (ddy > 8 && Math.abs(ddy) > Math.abs(ddx) * 1.2 && sheet.scrollTop <= 0) {
+      if (ddy > 8 && Math.abs(ddy) > Math.abs(ddx) * 1.2 && sheet.scrollTop <= 0 && !IS_DESK()) {
         dragging = true; startY = t.clientY;
         sheet.style.transition = "none"; scrim.style.transition = "none";
         document.activeElement && document.activeElement.blur && sheet.contains(document.activeElement) && document.activeElement.blur();
@@ -1473,6 +1519,8 @@ function inlineConfirm(container, { text, yes = "Confirmar", no = "Cancelar", da
    Telas
    ===================================================================== */
 const TAB_ORDER = ["descobrir", "hoje", "estante", "desempenho"];
+const DESK_MQ = window.matchMedia ? matchMedia("(min-width: 1000px)") : { matches: false };
+const IS_DESK = () => DESK_MQ.matches; // computador / tela larga: barra lateral, janelas no centro
 function setTab(t) {
   const from = TAB_ORDER.indexOf(tab), to = TAB_ORDER.indexOf(t);
   tab = t;
@@ -1545,7 +1593,7 @@ function setTab(t) {
     return Math.max(0, Math.min(3, (x - r.left - 6 - w / 2) / (w + 4)));
   };
   const mark = i => inner.querySelectorAll(".tab").forEach((b, k) => b.style.color = k === Math.round(i) ? "var(--accent)" : "");
-  inner.addEventListener("touchstart", e => { if (e.touches.length === 1) d = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false }; }, { passive: true });
+  inner.addEventListener("touchstart", e => { if (e.touches.length === 1 && !IS_DESK()) d = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false }; }, { passive: true });
   inner.addEventListener("touchmove", e => {
     if (!d) return;
     const t = e.touches[0], dx = t.clientX - d.x, dy = t.clientY - d.y;
@@ -1568,6 +1616,7 @@ function setTab(t) {
 })();
 function render() {
   const v = $("#view");
+  v.dataset.view = tab; // não usar data-tab aqui: é o atributo dos botões das abas
   if (tab === "hoje") { v.innerHTML = viewHoje(); if (S.focus) tickBanner(); }
   else if (tab === "estante") v.innerHTML = viewEstante();
   else if (tab === "descobrir") { v.innerHTML = viewDescobrir(); discLoad(); }
@@ -1654,7 +1703,7 @@ function viewHoje() {
     ${q.a ? `<cite>${esc(quoteAuthor(q))}</cite>` : ""}
   </section>
 
-  <section>
+  <section class="sec-goals">
     <div class="sec-head"><h2>Metas</h2><button class="link" data-act="goals">${gy || gm ? "Editar" : "Definir metas"}</button></div>
     <div class="goals">
       ${goalBlock(`Em ${y}`, doneY, gy, "gold")}
@@ -3429,7 +3478,7 @@ function openSettings() {
     <div class="field"><span>Aparência</span>
       <div class="seg" role="group" aria-label="Tema">${Object.entries(THEMES).map(([k, l]) => `<button data-theme-opt="${k}" aria-pressed="${(S.theme || "auto") === k}">${l}</button>`).join("")}</div>
     </div>
-    ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do celular para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
+    ${canImmersive() ? `<label class="toggle"><span><b>Modo imersivo</b><small>Esconde as barras do sistema para o Marcador ocupar a tela toda. Liga no primeiro toque depois de abrir o app; o gesto de voltar sai da tela cheia.</small></span><input type="checkbox" id="immersive" ${S.immersive ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     <label class="toggle"><span><b>Temas da época</b><small>Natal, Réveillon e outras datas especiais mudam as cores e os enfeites do app. Desligado, o Marcador fica sempre no visual padrão.</small></span><input type="checkbox" id="season-on" ${S.seasonOff ? "" : "checked"}><i aria-hidden="true"></i></label>
     ${isBirthday() ? `<label class="toggle"><span><b>Tema de aniversário 🎈</b><small>Cores de festa e balões só por hoje. Amanhã o app volta ao tema de sempre.</small></span><input type="checkbox" id="bday-on" ${bdayOn() ? "checked" : ""}><i aria-hidden="true"></i></label>` : ""}
     ${bdayOn() ? "" : isDuo() ? `<label class="toggle"><span><b>Corações flutuando</b><small>A animação do tema de vocês. As cores continuam enquanto os dois nomes estiverem aqui.</small></span><input type="checkbox" id="season-fx" ${seasonFxOn() ? "checked" : ""}><i aria-hidden="true"></i></label>`
