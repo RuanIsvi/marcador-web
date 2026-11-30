@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://marcadorparaleitor.online/"><b>Abrir o Marcador</b></a>
-  &nbsp;&nbsp;·&nbsp;&nbsp;
+  \&nbsp;\&nbsp;·\&nbsp;\&nbsp;
   <sub>funciona no iPhone e no Android</sub>
 </p>
 
@@ -29,19 +29,20 @@
 
 ## O que ele faz
 
-- **Estante completa.** Cadastre livros buscando pelo título, pelo autor ou pelo ISBN, digitando ou escaneando o código de barras. A capa e os dados vêm sozinhos.
-- **Físico, digital e audiolivro.** Progresso por página no físico, por página ou porcentagem no digital, por porcentagem ou capítulo no audiolivro. O que você ouve conta à parte do que você lê.
-- **Status de leitura.** Não lido, desejo adquirir, lendo, lido, relendo ou abandonado.
-- **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
-- **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
-- **Leitor de PDF e EPUB.** Nos livros digitais, abra o arquivo do livro direto no modo foco e leia com o tempo contando. Ao encerrar, o app sugere a página onde você parou. O arquivo é aberto só no seu aparelho e não fica salvo nem é enviado.
-- **Descobrir.** Recomendações a partir da sua estante e o próximo volume das séries que você lê. Gostou de um? Toque em "Quero ler".
-- **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
-- **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
-- **Calendário de leitura.** Cada dia lido ganha um marcadorzinho. Toque num dia para ver o que você leu.
-- **Uma frase por dia**, entre as 366 sobre leitura e conhecimento que vêm no app.
-- **Cards para compartilhar.** Um card para cada livro terminado e resumos do mês e do ano, para stories e feed, nas versões clara e escura.
-- **Tema claro e escuro**, que pode seguir o do seu celular.
+* **Estante completa.** Cadastre livros buscando pelo título, pelo autor ou pelo ISBN, digitando ou escaneando o código de barras. A capa e os dados vêm sozinhos.
+* **Físico, digital e audiolivro.** Progresso por página no físico, por página ou porcentagem no digital, por porcentagem ou capítulo no audiolivro. O que você ouve conta à parte do que você lê.
+* **Status de leitura.** Não lido, desejo adquirir, lendo, lido, relendo ou abandonado.
+* **Metas do ano e do mês**, com o ritmo que você precisa manter para chegar lá.
+* **Modo foco.** Cronômetro ou timer com pausa, ligado ao livro que você está lendo. No fim, você registra até onde chegou.
+* **Leitor de PDF e EPUB.** Nos livros digitais, abra o arquivo do livro direto no modo foco e leia com o tempo contando. Ao encerrar, o app sugere a página onde você parou. O arquivo é aberto só no seu aparelho e não fica salvo nem é enviado.
+* **Player de audiolivro.** Nos audiolivros, ouça seus arquivos MP3 ou M4B no modo foco, mesmo os divididos em várias partes, com velocidade de 0,75× a 2× e botões para voltar 15 s e avançar 30 s. O timer funciona como timer de soneca, e ao encerrar o app sugere onde você parou.
+* **Descobrir.** Recomendações a partir da sua estante e o próximo volume das séries que você lê. Gostou de um? Toque em "Quero ler".
+* **Anotações.** Registre o que pensou ou sentiu lendo, sobre um livro, vários ou nenhum.
+* **Coleções.** Monte suas próprias coleções na estante, como "Clássicos brasileiros" ou "Para as férias".
+* **Calendário de leitura.** Cada dia lido ganha um marcadorzinho. Toque num dia para ver o que você leu.
+* **Uma frase por dia**, entre as 366 sobre leitura e conhecimento que vêm no app.
+* **Cards para compartilhar.** Um card para cada livro terminado e resumos do mês e do ano, para stories e feed, nas versões clara e escura.
+* **Tema claro e escuro**, que pode seguir o do seu celular.
 
 <br>
 
@@ -51,13 +52,13 @@ O Marcador é um app web: você instala direto pelo navegador, sem loja de aplic
 
 ### iPhone
 
-1. Abra **[marcadorparaleitor.online](https://marcadorparaleitor.online/)** no **Safari**.
+1. Abra [**marcadorparaleitor.online**](https://marcadorparaleitor.online/) no **Safari**.
 2. Toque em **Compartilhar**, o quadrado com a seta para cima.
 3. Escolha **Adicionar à Tela de Início** e depois **Adicionar**.
 
 ### Android
 
-1. Abra **[marcadorparaleitor.online](https://marcadorparaleitor.online/)** no **Chrome**.
+1. Abra [**marcadorparaleitor.online**](https://marcadorparaleitor.online/) no **Chrome**.
 2. Toque nos **três pontinhos** no canto de cima.
 3. Escolha **Instalar app** (ou **Adicionar à tela inicial**) e confirme.
 
@@ -71,12 +72,12 @@ O Marcador é um app web: você instala direto pelo navegador, sem loja de aplic
 
 **Para não perder nada**, use um dos backups em **Ajustes**:
 
-| | Como funciona |
-|---|---|
-| **Backup na nuvem** | Opcional. Salva automaticamente num repositório **privado da sua própria conta** do GitHub, e cada backup fica guardado como uma versão. |
-| **Backup em arquivo** | Exporta um arquivo com todos os seus dados, para guardar onde quiser. |
+||Como funciona|
+|-|-|
+|**Backup na nuvem**|Opcional. Salva automaticamente num repositório **privado da sua própria conta** do GitHub, e cada backup fica guardado como uma versão.|
+|**Backup em arquivo**|Exporta um arquivo com todos os seus dados, para guardar onde quiser.|
 
-Ao abrir um PDF ou EPUB no modo foco, o arquivo é lido só na memória do aparelho, enquanto o modo foco está aberto. Ele não é copiado, salvo nem enviado: o Marcador guarda apenas a página em que você parou.
+Ao abrir um PDF, EPUB ou audiolivro no modo foco, o arquivo é lido só na memória do aparelho, enquanto a sessão está aberta. Ele não é copiado, salvo nem enviado: o Marcador guarda apenas a página ou o minuto em que você parou.
 
 Ao buscar um livro, só o termo pesquisado é enviado ao Google Livros, à Open Library e à BrasilAPI. Ao escanear, a imagem da câmera é lida no próprio aparelho e não sai dele. Para as recomendações, só os nomes dos autores, os assuntos e as séries dos seus livros são pesquisados. Os detalhes estão em **Ajustes → Privacidade e dados**.
 
@@ -97,9 +98,9 @@ Com o backup na nuvem, conecte o mesmo repositório no celular novo e escolha <b
 </details>
 
 <details>
-<summary><b>Consigo abrir meus livros do Kindle no Marcador?</b></summary>
+<summary><b>Consigo abrir meus livros do Kindle ou do Audible no Marcador?</b></summary>
 <br>
-Não. Livros comprados na Amazon, no Google Play Livros ou no Apple Books têm proteção (DRM) e só abrem nos apps dessas lojas. O leitor do Marcador abre PDF e EPUB sem proteção, como apostilas, livros de domínio público e e-books vendidos sem DRM. Para os livros do Kindle, continue lendo no Kindle e registre o progresso no Marcador, como sempre.
+Não. Livros comprados na Amazon, no Google Play Livros ou no Apple Books, e audiolivros do Audible, da Storytel ou do Spotify, têm proteção (DRM) e só abrem nos apps dessas lojas. O Marcador abre PDF, EPUB, MP3 e M4B sem proteção, como apostilas, livros de domínio público e arquivos vendidos sem DRM. Para os outros, continue usando o app da loja e registre o progresso no Marcador, como sempre.
 </details>
 
 <details>
@@ -125,3 +126,4 @@ Não contam nas páginas lidas nem aparecem nos resumos para compartilhar. Mas o
 <p align="center">
   <sub>Feito por <a href="https://github.com/ruanisvi">Ruan Freitas com ajuda de IA</a> · 2026</sub>
 </p>
+

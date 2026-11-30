@@ -775,6 +775,23 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 .fx-sugg { color: var(--accent); font-weight: 600; }
 .fx-read .err-txt { color: var(--rose); font-weight: 600; }
 @media (min-width: 1000px) { .rd-stage canvas { max-width: calc(100% - 48px); } .rd[data-kind="epub"] .rd-stage { padding: 18px max(48px, calc(50% - 460px)) 0; } }
+
+/* ---------- Player de audiolivro (modo foco) ---------- */
+.pl-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px max(22px, env(safe-area-inset-left, 0px)) 28px; }
+.pl-cover { width: min(62vw, 250px); aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; box-shadow: 0 14px 34px rgba(var(--shadow), .3); background: var(--card); }
+.pl-part { color: var(--ink-soft); font-size: 15px; text-align: center; min-height: 1.4em; }
+.pl-seek { width: min(100%, 520px); display: flex; flex-direction: column; gap: 4px; }
+.pl-seek input { width: 100%; accent-color: var(--accent); height: 28px; }
+.pl-times { display: flex; justify-content: space-between; color: var(--ink-soft); font-size: 13px; }
+.pl-ctrl { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pl-ctrl button { border: 0; background: none; color: var(--ink); width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; position: relative; }
+.pl-ctrl button svg { width: 28px; height: 28px; }
+.pl-ctrl button:disabled { opacity: .3; cursor: default; }
+.pl-ctrl .pl-skip span { position: absolute; font-size: 10px; font-weight: 700; top: 50%; left: 50%; transform: translate(-50%, -38%); }
+.pl-ctrl .pl-play { width: 76px; height: 76px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px var(--fab-shadow); }
+.pl-ctrl .pl-play svg { width: 34px; height: 34px; }
+.pl-speed { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+.pl-err { color: var(--rose); font-weight: 600; text-align: center; }
 </style>
 
 <script>
@@ -4884,7 +4901,7 @@ async function scheduleReminders(askPermission) {
   } catch (e) { return "fail"; }
 }
 async function cancelNotif() { const LN = Plug("LocalNotifications"); if (LN) { try { await LN.cancel({ notifications: [{ id: NOTIF_ID }] }); } catch (e) {} } }
-function stopFocusSideEffects() { cancelNotif(); keepAwake(false); }
+function stopFocusSideEffects() { cancelNotif(); keepAwake(false); if (typeof audioFree === "function") audioFree(); }
 
 /* =====================================================================
    Leitor de PDF e EPUB: abre um arquivo do aparelho dentro do modo foco.
@@ -5123,6 +5140,241 @@ function openReader(b, onBack) {
   });
 }
 
+/* =====================================================================
+   Player de audiolivro: toca arquivos de áudio do aparelho dentro do modo foco.
+   Os arquivos não são salvos nem enviados; guardamos só a parte e o minuto onde a pessoa parou.
+   ===================================================================== */
+const AU = { bookId: null, files: [], urls: [], idx: 0, el: null, durs: [], open: false, onState: null, lastSave: 0 };
+const canListenFile = b => isAudio(b);
+const AUDIO_ACCEPT = "audio/*,.mp3,.m4a,.m4b,.aac,.ogg,.opus,.wav,.flac";
+function audioFree() {
+  if (AU.el) { try { AU.el.pause(); AU.el.removeAttribute("src"); AU.el.load(); } catch (e) {} }
+  AU.urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+  if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {} }
+  Object.assign(AU, { bookId: null, files: [], urls: [], idx: 0, el: null, durs: [], open: false, onState: null });
+}
+const audioReady = id => AU.bookId === id && !!AU.el;
+async function pickAudioFiles(bookId) {
+  if (canRemember()) {
+    try {
+      const hs = await showOpenFilePicker({ multiple: true, types: [{ description: "Audiolivro", accept: { "audio/*": [".mp3", ".m4a", ".m4b", ".aac", ".ogg", ".opus", ".wav", ".flac"] } }] });
+      kvPut("fh:" + bookId, hs);
+      return await Promise.all(hs.map(h => h.getFile()));
+    } catch (e) { if (e && e.name === "AbortError") return []; }
+  }
+  return new Promise(res => {
+    const i = document.createElement("input");
+    i.type = "file"; i.accept = AUDIO_ACCEPT; i.multiple = true;
+    i.style.display = "none"; document.body.appendChild(i);
+    const done = f => { i.remove(); res(f); };
+    i.addEventListener("change", () => done([...(i.files || [])]));
+    i.addEventListener("cancel", () => done([]));
+    i.click();
+  });
+}
+async function rememberedAudio(bookId) {
+  if (!canRemember()) return null;
+  try { const hs = await kvGet("fh:" + bookId); return Array.isArray(hs) && hs.length && typeof hs[0].getFile === "function" ? hs : null; } catch (e) { return null; }
+}
+async function filesFromHandles(hs) {
+  try {
+    for (const h of hs) { let p = await h.queryPermission({ mode: "read" }); if (p !== "granted") p = await h.requestPermission({ mode: "read" }); if (p !== "granted") return null; }
+    return await Promise.all(hs.map(h => h.getFile()));
+  } catch (e) { return null; }
+}
+const auName = f => f.name.replace(/\.[a-z0-9]+$/i, "");
+// prepara os arquivos; devolve mensagem de erro amigável ou ""
+async function loadAudioFiles(b, files) {
+  audioFree();
+  if (/\.(aax|aa|aaxc)$/i.test(files.map(f => f.name).join(" "))) return "Esse audiolivro é do Audible e tem proteção (DRM). Só dá para ouvir arquivos sem proteção, como MP3 e M4B.";
+  files = files.filter(f => /^audio\//.test(f.type) || /\.(mp3|m4a|m4b|aac|ogg|opus|wav|flac)$/i.test(f.name));
+  if (!files.length) return "Nenhum arquivo de áudio encontrado. Escolha arquivos MP3 ou M4B.";
+  files.sort((x, y) => x.name.localeCompare(y.name, "pt-BR", { numeric: true, sensitivity: "base" }));
+  const el = new Audio();
+  el.preload = "metadata";
+  const ok = await new Promise(res => {
+    const u = URL.createObjectURL(files[0]);
+    el.addEventListener("loadedmetadata", () => res(true), { once: true });
+    el.addEventListener("error", () => res(false), { once: true });
+    el.src = u; AU.urls[0] = u;
+  });
+  if (!ok) { audioFree(); return "Esse formato de áudio não toca neste navegador. Tente MP3 ou M4A."; }
+  Object.assign(AU, { bookId: b.id, files, el, idx: 0, durs: new Array(files.length).fill(null) });
+  AU.durs[0] = el.duration;
+  // retoma de onde parou (se for o mesmo conjunto de arquivos)
+  const pos = (S.listenPos || {})[b.id];
+  if (pos && pos.n === files.length && pos.idx < files.length) await audioTrack(pos.idx, pos.t || 0, false);
+  el.playbackRate = S.listenRate || 1;
+  el.addEventListener("ended", () => { if (AU.idx < AU.files.length - 1) audioTrack(AU.idx + 1, 0, true); else { audioSavePos(b, true); AU.onState && AU.onState(); } });
+  el.addEventListener("timeupdate", () => { audioSavePos(b); AU.onState && AU.onState(); });
+  ["play", "pause", "ratechange", "durationchange"].forEach(ev => el.addEventListener(ev, () => { audioSavePos(b, true); audioMediaSession(b); AU.onState && AU.onState(ev); }));
+  // duração de cada parte, em segundo plano, para a porcentagem do livro todo
+  files.forEach((f, k) => {
+    if (AU.durs[k] != null) return;
+    const t = new Audio(), u = URL.createObjectURL(f);
+    t.preload = "metadata";
+    t.addEventListener("loadedmetadata", () => { if (AU.files === files) AU.durs[k] = t.duration; URL.revokeObjectURL(u); AU.onState && AU.onState(); }, { once: true });
+    t.addEventListener("error", () => URL.revokeObjectURL(u), { once: true });
+    t.src = u;
+  });
+  audioMediaSession(b);
+  return "";
+}
+function audioTrack(k, t, play) {
+  return new Promise(res => {
+    const el = AU.el; if (!el) return res();
+    if (!AU.urls[k]) AU.urls[k] = URL.createObjectURL(AU.files[k]);
+    const rate = el.playbackRate;
+    AU.idx = k;
+    const go = () => { AU.durs[k] = el.duration; try { el.currentTime = Math.min(t, Math.max(0, (el.duration || 0) - 1)); } catch (e) {} el.playbackRate = rate; if (play) el.play().catch(() => {}); res(); };
+    if (el.src === AU.urls[k] && el.readyState >= 1) return go();
+    el.addEventListener("loadedmetadata", go, { once: true });
+    el.src = AU.urls[k];
+  });
+}
+function audioSavePos(b, now) {
+  if (!audioReady(b.id)) return;
+  if (!now && Date.now() - AU.lastSave < 5000) return;
+  AU.lastSave = Date.now();
+  S.listenPos = S.listenPos || {};
+  S.listenPos[b.id] = { idx: AU.idx, t: Math.floor(AU.el.currentTime || 0), n: AU.files.length };
+  save();
+}
+// fração do livro inteiro já ouvida (usa as durações conhecidas; se faltar alguma, estima pela parte)
+function audioFrac() {
+  const n = AU.files.length, el = AU.el;
+  if (!el || !n) return null;
+  const cur = el.duration ? Math.min(1, el.currentTime / el.duration) : 0;
+  if (AU.durs.every(d => d > 0)) {
+    const tot = AU.durs.reduce((a, c) => a + c, 0), before = AU.durs.slice(0, AU.idx).reduce((a, c) => a + c, 0);
+    return tot ? (before + (el.currentTime || 0)) / tot : null;
+  }
+  return (AU.idx + cur) / n;
+}
+function audioSuggestion(b) {
+  if (!audioReady(b.id)) return null;
+  const fr = audioFrac(); if (fr == null) return null;
+  if (isCap(b)) {
+    if (AU.files.length > 1) return AU.idx + 1 - (AU.el.duration && AU.el.currentTime / AU.el.duration < .9 ? 1 : 0); // partes = capítulos; conta só os terminados
+    return b.chapters ? Math.floor(fr * b.chapters) : null;
+  }
+  return Math.round(fr * 1000) / 10;
+}
+function audioAt() {
+  const fr = audioFrac(), n = AU.files.length;
+  const pct = fr != null ? `${fmtN(Math.round(fr * 1000) / 10, 1)}% do livro` : "";
+  return n > 1 ? `na parte ${AU.idx + 1} de ${n}${pct ? ` (${pct})` : ""}` : pct ? `em ${pct}` : "";
+}
+function audioWhere() {
+  const n = AU.files.length, el = AU.el;
+  return `${n > 1 ? `Parte ${AU.idx + 1} de ${n} · ` : ""}${fmtClock((el.currentTime || 0) * 1000)}`;
+}
+function audioMediaSession(b) {
+  if (!("mediaSession" in navigator) || !audioReady(b.id)) return;
+  try {
+    const art = b.cover || b.coverUrl;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: b.title, artist: b.authors || "", album: AU.files.length > 1 ? `Parte ${AU.idx + 1} de ${AU.files.length}` : "Marcador", artwork: art ? [{ src: art, sizes: "512x512" }] : [] });
+    navigator.mediaSession.playbackState = AU.el.paused ? "paused" : "playing";
+    const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+    set("play", () => AU.el && AU.el.play());
+    set("pause", () => AU.el && AU.el.pause());
+    set("seekbackward", () => audioSkip(-15));
+    set("seekforward", () => audioSkip(30));
+    set("previoustrack", AU.files.length > 1 ? () => audioPrev() : null);
+    set("nexttrack", AU.files.length > 1 ? () => AU.idx < AU.files.length - 1 && audioTrack(AU.idx + 1, 0, !AU.el.paused) : null);
+  } catch (e) {}
+}
+function audioSkip(sec) {
+  const el = AU.el; if (!el) return;
+  const t = (el.currentTime || 0) + sec;
+  if (t < 0 && AU.idx > 0) { audioTrack(AU.idx - 1, Math.max(0, (AU.durs[AU.idx - 1] || 0) + t), !el.paused); return; }
+  if (el.duration && t > el.duration && AU.idx < AU.files.length - 1) { audioTrack(AU.idx + 1, t - el.duration, !el.paused); return; }
+  el.currentTime = Math.max(0, Math.min(el.duration || t, t));
+}
+// voltar: se já passou do comecinho, volta ao início da parte; senão, vai para a parte anterior
+function audioPrev() { const el = AU.el; if (!el) return; if (el.currentTime > 4 || AU.idx === 0) el.currentTime = 0; else audioTrack(AU.idx - 1, 0, !el.paused); }
+const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+const ICO = {
+  play: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>`,
+  back: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg>`,
+  fwd: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4h-4"/></svg>`,
+  prev: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM19 6.2v11.6a.8.8 0 0 1-1.24.67L9.5 13a1.2 1.2 0 0 1 0-2l8.26-5.47A.8.8 0 0 1 19 6.2z"/></svg>`,
+  next: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM5 6.2v11.6a.8.8 0 0 0 1.24.67L14.5 13a1.2 1.2 0 0 0 0-2L6.24 5.53A.8.8 0 0 0 5 6.2z"/></svg>`
+};
+function openPlayer(b, onBack) {
+  const multi = AU.files.length > 1;
+  const html = `<div class="rd pl" data-kind="audio">
+    <div class="rd-top">
+      <button class="icon-btn" data-rd-close aria-label="Voltar ao cronômetro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="rd-title"><b>${esc(b.title)}</b><span>ÁUDIO</span></div>
+      <span class="rd-clock num" id="rd-clock" title="Tempo da sessão"></span>
+    </div>
+    <div class="pl-body">
+      <img class="pl-cover" src="${coverSrc(b)}" alt="">
+      <div class="pl-part num" id="pl-part"></div>
+      <div class="pl-seek"><input type="range" id="pl-seek" min="0" max="1000" value="0" aria-label="Posição"><div class="pl-times num"><span id="pl-cur">0:00</span><span id="pl-left">0:00</span></div></div>
+      <div class="pl-ctrl">
+        ${multi ? `<button data-pl="prev" aria-label="Parte anterior">${ICO.prev}</button>` : ""}
+        <button class="pl-skip" data-pl="-15" aria-label="Voltar 15 segundos">${ICO.back}<span>15</span></button>
+        <button class="pl-play" data-pl="play" aria-label="Tocar">${ICO.play}</button>
+        <button class="pl-skip" data-pl="30" aria-label="Avançar 30 segundos">${ICO.fwd}<span>30</span></button>
+        ${multi ? `<button data-pl="next" aria-label="Próxima parte">${ICO.next}</button>` : ""}
+      </div>
+      <button class="pl-speed num" data-pl="rate" aria-label="Velocidade"></button>
+    </div>
+  </div>`;
+  let clock = null, seeking = false, onKey = null;
+  openLayer(html, {
+    full: true,
+    onClose: () => { AU.open = false; AU.onState = null; clearInterval(clock); if (onKey) document.removeEventListener("keydown", onKey); if (onBack) onBack(); },
+    onMount: root => {
+      AU.open = true;
+      const q = sel => root.querySelector(sel), el = AU.el;
+      const mmss = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+      const paintP = () => {
+        if (!AU.el) return;
+        const d = el.duration || 0, t = el.currentTime || 0;
+        q("#pl-part").textContent = multi ? `Parte ${AU.idx + 1} de ${AU.files.length}` : "";
+        if (!seeking) q("#pl-seek").value = d ? Math.round(t / d * 1000) : 0;
+        q("#pl-cur").textContent = mmss(t); q("#pl-left").textContent = d ? "−" + mmss((d - t) / (el.playbackRate || 1)) : "";
+        const pb = q('[data-pl="play"]'); pb.innerHTML = el.paused ? ICO.play : ICO.pause; pb.setAttribute("aria-label", el.paused ? "Tocar" : "Pausar");
+        q('[data-pl="rate"]').textContent = `${String(el.playbackRate).replace(".", ",")}×`;
+        const pv = q('[data-pl="prev"]'), nx = q('[data-pl="next"]');
+        if (nx) nx.disabled = AU.idx >= AU.files.length - 1;
+        if (pv) pv.disabled = false;
+      };
+      AU.onState = paintP;
+      const tickClock = () => {
+        const f = S.focus, c = q("#rd-clock");
+        if (!f || !f.startTs) { c.textContent = ""; return; }
+        const e2 = focusElapsed(f);
+        c.textContent = fmtClock(f.mode === "timer" ? Math.max(0, f.duration * 1000 - e2) : e2);
+        c.classList.toggle("paused", !f.runningSince);
+      };
+      tickClock(); clock = setInterval(tickClock, 1000);
+      paintP();
+      const sk = q("#pl-seek");
+      sk.addEventListener("input", () => { seeking = true; const d = el.duration || 0; q("#pl-cur").textContent = mmss(sk.value / 1000 * d); });
+      sk.addEventListener("change", () => { const d = el.duration || 0; if (d) el.currentTime = sk.value / 1000 * d; seeking = false; paintP(); });
+      root.addEventListener("click", e => {
+        const bt = e.target.closest("[data-pl]");
+        if (e.target.closest("[data-rd-close]")) { closeLayer(); return; }
+        if (!bt) return;
+        const a = bt.dataset.pl;
+        if (a === "play") { if (el.paused) el.play().catch(() => toast("Não consegui tocar esse arquivo.")); else el.pause(); }
+        else if (a === "prev") audioPrev();
+        else if (a === "next") { if (AU.idx < AU.files.length - 1) audioTrack(AU.idx + 1, 0, !el.paused); }
+        else if (a === "rate") { const i = RATES.indexOf(el.playbackRate); el.playbackRate = RATES[(i + 1) % RATES.length]; S.listenRate = el.playbackRate; save(); }
+        else audioSkip(Number(a));
+        paintP();
+      });
+      onKey = e => { if (e.target.closest && e.target.closest("input")) return; if (e.key === " ") { e.preventDefault(); el.paused ? el.play() : el.pause(); } if (e.key === "ArrowRight") audioSkip(30); if (e.key === "ArrowLeft") audioSkip(-15); };
+      document.addEventListener("keydown", onKey);
+    }
+  });
+}
+
 const PRESETS = [15, 25, 30, 45, 60];
 function openFocus(bookId) {
   if (S.focus && S.focus.bookId !== bookId) {
@@ -5156,12 +5408,12 @@ function openFocus(bookId) {
       <div class="fx-center"><div class="fx-time" id="fx-time">00:00</div><div class="fx-sub" id="fx-sub">Pronto para começar</div></div>
     </div>
     <div class="fx-actions" id="fx-actions"></div>
-    ${canReadFile(b) ? `<div class="fx-read" id="fx-read"></div>` : ""}
+    ${canReadFile(b) || canListenFile(b) ? `<div class="fx-read" id="fx-read"></div>` : ""}
     <div class="fx-end" id="fx-end" hidden></div>
   </div>`;
   const el = openLayer(html, {
     full: true,
-    onClose: () => { clearInterval(tick); readerFree(); if (!S.focus) keepAwake(false); render(); if (S.focus) tickBanner(); },
+    onClose: () => { clearInterval(tick); readerFree(); if (!S.focus) { keepAwake(false); audioFree(); } render(); if (S.focus) tickBanner(); },
     onMount: root => {
       const q = id => root.querySelector(id);
       const bg = root.querySelector(".fx-bg");
@@ -5184,7 +5436,7 @@ function openFocus(bookId) {
         const frac = timer ? el2 / (f.duration * 1000) : (el2 % 60000) / 60000;
         q("#fx-arc").setAttribute("stroke-dashoffset", String(CIRC * (1 - frac)));
         q("#fx-dial").classList.toggle("paused", started() && !f.runningSince);
-        q("#fx-sub").textContent = !started() ? (timer ? "Timer" : "Cronômetro") : focusDone(f) ? "Tempo concluído" : f.runningSince ? "Lendo" : "Pausado";
+        q("#fx-sub").textContent = !started() ? (timer ? "Timer" : "Cronômetro") : focusDone(f) ? "Tempo concluído" : f.runningSince ? (isAudio(b) ? "Ouvindo" : "Lendo") : "Pausado";
         const acts = q("#fx-actions");
         const want = !started() ? "start" : f.runningSince ? "run" : "pause";
         if (acts.dataset.state !== want && !finishing) {
@@ -5202,9 +5454,18 @@ function openFocus(bookId) {
         S.focus = f; save(); keepAwake(true); scheduleNotif(f); paint(); startTick();
       }
       const BOOK_ICO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>`;
+      const HEAD_ICO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z"/></svg>`;
       async function paintRead(msg) {
         const box = q("#fx-read");
         if (!box || finishing) { if (box) box.innerHTML = ""; return; }
+        if (canListenFile(b)) {
+          if (audioReady(b.id)) { box.innerHTML = `<button class="btn btn-soft" data-au-open>${HEAD_ICO}Voltar ao player</button><small class="num">${AU.el.paused ? "Pausado" : "Tocando"} · ${audioWhere()}</small>`; return; }
+          const hs = await rememberedAudio(b.id);
+          box.innerHTML = `<button class="btn btn-soft" data-au-pick${hs ? "-saved" : ""}>${HEAD_ICO}${hs ? (hs.length > 1 ? `Ouvir as ${hs.length} partes de novo` : `Ouvir ${esc(hs[0].name)}`) : "Ouvir o arquivo do livro"}</button>
+            ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>MP3 ou M4B do seu aparelho. Se o livro vier em várias partes, selecione todas. Nada é salvo nem enviado.</small>`}
+            ${hs ? `<button class="link" data-au-pick>Escolher outros arquivos</button>` : ""}`;
+          return;
+        }
         if (readerReady(b.id)) {
           box.innerHTML = `<button class="btn btn-soft" data-rd-open>${BOOK_ICO}Voltar ao livro</button><small>${RD.kind.toUpperCase()} · ${readerWhere()}</small>`;
           return;
@@ -5213,6 +5474,17 @@ function openFocus(bookId) {
         box.innerHTML = `<button class="btn btn-soft" data-rd-pick${h ? "-saved" : ""}>${BOOK_ICO}${h ? `Abrir ${esc(h.name)}` : "Ler o arquivo do livro"}</button>
           ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>PDF ou EPUB do seu aparelho. O arquivo não é salvo nem enviado.</small>`}
           ${h ? `<button class="link" data-rd-pick>Escolher outro arquivo</button>` : ""}`;
+      }
+      async function openAudio(files) {
+        if (!files || !files.length) return;
+        const box = q("#fx-read");
+        box.innerHTML = `<small>Preparando o áudio…</small>`;
+        const err = await loadAudioFiles(b, files);
+        if (err) { paintRead(err); return; }
+        if (!started()) startSession(); // começar a ouvir já começa a contar o tempo
+        try { await AU.el.play(); } catch (e) {} // se o navegador bloquear, é só tocar no ▶
+        paintRead();
+        openPlayer(b, () => paintRead());
       }
       async function openFile(file) {
         if (!file) return;
@@ -5225,11 +5497,12 @@ function openFocus(bookId) {
         openReader(b, () => paintRead());
       }
       function pauseNow() {
+        if (AU.el && audioReady(b.id)) AU.el.pause();
         if (f.runningSince) { f.elapsedMs = focusElapsed(f); f.runningSince = null; }
         cancelNotif(); save();
       }
       function finish(timeUp) {
-        if (RD.open) closeLayer(); // fecha o livro e mostra o fim da sessão
+        if (RD.open || AU.open) closeLayer(); // fecha o livro/player e mostra o fim da sessão
         finishing = true;
         if (q("#fx-read")) q("#fx-read").innerHTML = "";
         pauseNow();
@@ -5239,7 +5512,7 @@ function openFocus(bookId) {
         q("#fx-actions").innerHTML = ""; q("#fx-actions").dataset.state = "end";
         const sec = Math.round(focusElapsed(f) / 1000);
         const kin = isKindle(b), max = maxProg(b), cur = b.progress || 0;
-        let sug = readerSuggestion(b);
+        let sug = canListenFile(b) ? audioSuggestion(b) : readerSuggestion(b);
         if (sug != null && max) sug = Math.min(max, sug);
         const useSug = sug != null && sug !== cur;
         const end = q("#fx-end");
@@ -5250,7 +5523,9 @@ function openFocus(bookId) {
           <div class="field"><span>${unitAsk(b, "parou")}</span>
             <div class="stepper"><button data-st="-1" aria-label="Menos um">−</button><input class="input" id="fx-page" type="number" inputmode="${kin ? "decimal" : "numeric"}" min="0" ${max ? `max="${max}"` : ""} value="${useSug ? sug : cur}"><button data-st="1" aria-label="Mais um">+</button></div>
             <span class="muted small num" id="fx-page-info">antes: ${progLabel(b)}</span>
-            ${useSug ? `<span class="small fx-sugg">Sugestão do leitor: você parou ${esc(readerAt())}.${RD.kind === "pdf" && !kin ? " Confira: a numeração do arquivo pode ser diferente da do livro." : " Confira antes de salvar."}</span>` : ""}
+            ${useSug ? (canListenFile(b)
+              ? `<span class="small fx-sugg">Sugestão do player: você parou ${esc(audioAt())}. Confira antes de salvar.</span>`
+              : `<span class="small fx-sugg">Sugestão do leitor: você parou ${esc(readerAt())}.${RD.kind === "pdf" && !kin ? " Confira: a numeração do arquivo pode ser diferente da do livro." : " Confira antes de salvar."}</span>`) : ""}
           </div>
           <div class="btn-row"><button class="btn btn-soft" data-fx-discard>Descartar</button><button class="btn btn-primary" data-fx-save>Salvar sessão</button></div>
           <div class="confirm-slot"></div>`;
@@ -5297,6 +5572,14 @@ function openFocus(bookId) {
         if (adj && !started()) { f.duration = Math.max(5 * 60, Math.min(240 * 60, f.duration + Number(adj.dataset.fxAdj) * 60)); paint(); return; }
         if (e.target.closest("[data-fx-start]")) { startSession(); return; }
         if (e.target.closest("[data-rd-open]")) { openReader(b, () => paintRead()); return; }
+        if (e.target.closest("[data-au-open]")) { openPlayer(b, () => paintRead()); return; }
+        if (e.target.closest("[data-au-pick-saved]")) {
+          const hs = await rememberedAudio(b.id);
+          const files = hs ? await filesFromHandles(hs) : null;
+          openAudio(files || await pickAudioFiles(b.id));
+          return;
+        }
+        if (e.target.closest("[data-au-pick]")) { openAudio(await pickAudioFiles(b.id)); return; }
         if (e.target.closest("[data-rd-pick-saved]")) {
           const h = await rememberedHandle(b.id);
           const file = h ? await fileFromHandle(h) : null;
