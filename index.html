@@ -3980,7 +3980,8 @@ function openPrivacy() {
 async function exportBackup() {
   const name = `marcador-backup-${today()}.json`;
   const r = await shareFile(name, JSON.stringify(S), "application/json", "Backup do Marcador");
-  if (r === "downloaded" || r === "fail") toast("Se o download não começar, use o app instalado: lá o backup sai pelo menu de compartilhar.");
+  if (r === "downloaded") toast(`Backup baixado: ${name}. Procure na pasta Downloads do aparelho.`);
+  else if (r === "fail") toast("Não consegui gerar o arquivo agora. Tente de novo; o backup na nuvem continua funcionando.");
 }
 
 /* =====================================================================
@@ -4457,7 +4458,7 @@ function openShareSheet({ head, drawFn, fileBase, shareTitle, alt, canHours = tr
           await draw(true); // garante que a frase digitada por último entrou na imagem
           const b64 = canvas.toDataURL("image/png").split(",")[1];
           const r = await shareFile(`${fileBase}-${format}-${tone === "dark" ? "escuro" : "claro"}.png`, b64, "image/png", shareTitle);
-          if (r === "downloaded" || r === "fail") { const hnt = $("#sum-hint", sh); hnt.hidden = false; hnt.textContent = "Se o download não começar, toque e segure a imagem para salvar. No app instalado, este botão abre o menu de compartilhar do Android."; }
+          if (r === "downloaded" || r === "fail") { const hnt = $("#sum-hint", sh); hnt.hidden = false; hnt.textContent = "A imagem foi baixada para a pasta Downloads. Se o download não começar, toque e segure a imagem para salvar."; }
         }
       });
     }
