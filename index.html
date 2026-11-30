@@ -285,6 +285,11 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--paper-deep); border-radius: 12px; padding: 4px; gap: 4px; }
 .seg button { border: 0; background: transparent; min-height: 40px; border-radius: 9px; font-weight: 600; color: var(--ink-soft); font-size: 14.5px; padding: 0 6px; }
 .seg button[aria-pressed="true"] { background: var(--seg-on); color: var(--ink); box-shadow: 0 1px 3px rgba(var(--shadow), .15); }
+.fmt-row { display: flex; gap: 20px; margin: -4px 0 -6px; padding: 0 2px; }
+.fmt-row button { border: 0; background: none; padding: 6px 0 5px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-soft); display: flex; align-items: baseline; gap: 5px;
+  border-bottom: 2px solid transparent; cursor: pointer; transition: color .2s, border-color .2s; }
+.fmt-row .c { font-size: 12px; opacity: .65; }
+.fmt-row button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .muted { color: var(--ink-soft); }
 .small { font-size: 14px; }
 .empty { text-align: center; padding: 28px 12px; color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -1793,14 +1798,20 @@ function readingItem(b) {
   </div>`;
 }
 
-let shelfFilter = "todos", shelfQuery = "", shelfColl = null;
+let shelfFilter = "todos", shelfQuery = "", shelfColl = null, shelfFmt = "todos";
 function viewEstante() {
-  const counts = { todos: S.books.length };
-  for (const k of Object.keys(STATUS)) counts[k] = S.books.filter(b => b.status === k).length;
+  // formato (físico, digital, audiolivro) vem antes do status: os números do status respeitam o formato escolhido
+  const inFmt = b => shelfFmt === "todos" || fmtOf(b) === shelfFmt;
+  const base = S.books.filter(inFmt);
+  const counts = { todos: base.length };
+  for (const k of Object.keys(STATUS)) counts[k] = base.filter(b => b.status === k).length;
+  const fmtCount = k => k === "todos" ? S.books.length : S.books.filter(b => fmtOf(b) === k).length;
+  // tocar de novo no formato escolhido volta a mostrar todos
+  const fmtSeg = `<div class="fmt-row" role="group" aria-label="Filtrar por formato">${Object.entries(FORMATS).map(([k, l]) => `<button data-fmt="${k}" aria-pressed="${shelfFmt === k}">${l}<span class="c num">${fmtCount(k)}</span></button>`).join("")}</div>`;
   const q = shelfQuery.trim().toLowerCase();
   const coll = shelfColl ? collById(shelfColl) : null;
   if (shelfColl && !coll) shelfColl = null;
-  let list = S.books.filter(b => (shelfFilter === "todos" || b.status === shelfFilter) && (!coll || coll.bookIds.includes(b.id)) && (!q || (b.title + " " + b.authors + " " + (b.isbn || "")).toLowerCase().includes(q)));
+  let list = S.books.filter(b => inFmt(b) && (shelfFilter === "todos" || b.status === shelfFilter) && (!coll || coll.bookIds.includes(b.id)) && (!q || (b.title + " " + b.authors + " " + (b.isbn || "")).toLowerCase().includes(q)));
   if (coll) list.sort((a, b) => coll.bookIds.indexOf(a.id) - coll.bookIds.indexOf(b.id)); // ordem em que entraram na coleção
   else list.sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.updatedAt || 0) - (a.updatedAt || 0));
   const colls = collsAll();
@@ -1813,6 +1824,7 @@ function viewEstante() {
   <section>
     <h2 style="font-size:26px">Estante</h2>
     <input class="input" id="shelf-q" type="search" placeholder="Buscar por título, autor ou ISBN" value="${esc(shelfQuery)}" autocomplete="off">
+    ${S.books.length ? fmtSeg : ""}
     <div class="chip-row" role="group" aria-label="Filtrar por status">${chips}</div>
     ${S.books.length ? `<div class="coll-row" role="group" aria-label="Coleções">${collChips}</div>` : ""}
     ${coll ? `<div class="coll-head"><span style="min-width:0;display:flex;flex-direction:column"><span class="eyebrow">Coleção</span><b>${esc(coll.name)}</b></span><span style="display:flex;gap:14px;flex:none"><button class="link" data-managecoll="${coll.id}">Gerenciar</button><button class="link" data-coll="${coll.id}">Fechar</button></span></div>` : ""}
@@ -5671,7 +5683,8 @@ document.addEventListener("click", e => {
   const dy = e.target.closest("[data-day]"); if (dy) return openDay(dy.dataset.day);
   const on = e.target.closest("[data-online]"); if (on) return openAdd(null, on.dataset.online);
   if (e.target.closest("[data-focus-resume]")) return S.focus && openFocus(S.focus.bookId);
-  const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; render(); return; }
+  const f = e.target.closest("[data-filter]"); if (f) { shelfFilter = f.dataset.filter; if (shelfFilter === "todos") shelfFmt = "todos"; render(); return; } // "Todos" limpa também o formato
+  const fm = e.target.closest("[data-fmt]"); if (fm) { shelfFmt = shelfFmt === fm.dataset.fmt ? "todos" : fm.dataset.fmt; render(); return; }
   if (e.target.closest("[data-disc-refresh]")) { discLoad(true); return; }
   if (e.target.closest('[data-act="season-close"]')) {
     const key = bdayOn() ? "niver-" + new Date().getFullYear() : seasonNow() === "reveillon" ? "reveillon-" + rvYear() : "natal-" + new Date().getFullYear();
