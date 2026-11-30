@@ -513,6 +513,17 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
 .disc-intro p { margin: 6px 0 0; color: var(--ink-soft); }
 .disc-row { display: grid; grid-auto-flow: column; grid-auto-columns: 132px; gap: 14px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .disc-row::-webkit-scrollbar { display: none; }
+/* setas das fileiras do Descobrir: só no computador (mouse) */
+.disc-wrap { position: relative; }
+.disc-arrow { display: none; }
+@media (min-width: 1000px) and (hover: hover) {
+  .disc-arrow { display: grid; place-items: center; position: absolute; top: 99px; transform: translateY(-50%); z-index: 2; width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 0 6px 18px rgba(var(--shadow), .25); cursor: pointer; transition: opacity .2s, transform .2s, color .2s; }
+  .disc-arrow svg { width: 22px; height: 22px; }
+  .disc-arrow.l { left: -20px; } .disc-arrow.r { right: -20px; }
+  .disc-arrow:hover { color: var(--accent); transform: translateY(-50%) scale(1.08); }
+  .disc-arrow[hidden] { display: none; }
+}
 .disc-card { display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; min-width: 0; }
 .disc-card .open { border: 0; padding: 0; background: none; text-align: left; display: flex; flex-direction: column; gap: 6px; }
 .disc-card img, .disc-card .ph { width: 132px; aspect-ratio: 2 / 3; height: auto; border-radius: 6px 10px 10px 6px; object-fit: cover; background: var(--paper-deep); box-shadow: 0 4px 12px rgba(var(--shadow), .18); }
@@ -1685,6 +1696,23 @@ function setTab(t) {
   // o toque que terminou um arraste não vale como clique numa aba
   inner.addEventListener("click", e => { if (Date.now() - skipClick < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+/* setas do Descobrir: mostram só quando há mais livros para aquele lado */
+function discArrows(root = document) {
+  root.querySelectorAll(".disc-wrap").forEach(w => {
+    const r = w.querySelector(".disc-row"); if (!r) return;
+    const max = r.scrollWidth - r.clientWidth;
+    w.querySelector(".disc-arrow.l").hidden = r.scrollLeft <= 4;
+    w.querySelector(".disc-arrow.r").hidden = r.scrollLeft >= max - 4;
+  });
+}
+document.addEventListener("scroll", e => { const r = e.target.closest && e.target.closest(".disc-row"); if (r) discArrows(r.parentElement.parentElement); }, true);
+window.addEventListener("resize", () => { if (tab === "descobrir") discArrows(); });
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-disc-scroll]"); if (!a) return;
+  const r = a.parentElement.querySelector(".disc-row");
+  r.scrollBy({ left: Number(a.dataset.discScroll) * Math.max(200, r.clientWidth * .85), behavior: "smooth" });
+});
+new MutationObserver(() => { if (tab === "descobrir") requestAnimationFrame(() => discArrows()); }).observe(document.getElementById("view"), { childList: true });
 function render() {
   const v = $("#view");
   v.dataset.view = tab; // não usar data-tab aqui: é o atributo dos botões das abas
@@ -2811,7 +2839,7 @@ function discCard(it, sec, i, ks) {
 function discSection(title, note, list, sec, ks) {
   const cards = (list || []).map((it, i) => isHiddenRec(it) ? "" : discCard(it, sec, i, ks)).join("");
   if (!cards) return "";
-  return `<section><div class="sec-head"><h2>${title}</h2></div>${note ? `<p class="disc-note">${note}</p>` : ""}<div class="disc-row">${cards}</div></section>`;
+  return `<section><div class="sec-head"><h2>${title}</h2></div>${note ? `<p class="disc-note">${note}</p>` : ""}<div class="disc-wrap"><button class="disc-arrow l" data-disc-scroll="-1" aria-label="Anteriores" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div class="disc-row">${cards}</div><button class="disc-arrow r" data-disc-scroll="1" aria-label="Próximos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div></section>`;
 }
 function viewDescobrir() {
   const busy = DISC.state === "loading";
