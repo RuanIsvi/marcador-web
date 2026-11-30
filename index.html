@@ -5470,7 +5470,6 @@ function openYouTube(b, onBack) {
         if (!ready || !P() || !q("#pl-seek")) return;
         let st = -1; try { st = P().getPlayerState(); YTS.t = P().getCurrentTime() || 0; YTS.dur = P().getDuration() || YTS.dur; const pl = P().getPlaylist(); if (pl && pl.length) { YTS.n = pl.length; YTS.i = Math.max(0, P().getPlaylistIndex()); } } catch (e) {}
         q("#pl-part").textContent = multi() ? `Vídeo ${YTS.i + 1} de ${YTS.n}` : "";
-        try { const vt = (P().getVideoData() || {}).title; if (vt && !multi() && vt !== b.ytTitle) { b.ytTitle = vt; save(); } } catch (e) {} // nome do vídeo, para o botão
         if (!seeking) q("#pl-seek").value = YTS.dur ? Math.round(YTS.t / YTS.dur * 1000) : 0;
         q("#pl-cur").textContent = hms(YTS.t);
         let rate = 1; try { rate = P().getPlaybackRate() || 1; } catch (e) {}
@@ -5633,7 +5632,7 @@ function openFocus(bookId) {
           const ytInfo = YTS.used && YTS.bookId === b.id ? `YouTube: parou em ${ytWhere()}` : yp && (yp.t || yp.i) ? `YouTube: parou em ${(yp.n > 1 ? `vídeo ${yp.i + 1} · ` : "")}${hms(yp.t)}` : "";
           box.innerHTML = `<div class="src-pick">
               <button class="btn btn-soft" data-au-pick${hs ? "-saved" : ""}>${HEAD_ICO}<span><b>Arquivo</b><small>${hs ? (hs.length > 1 ? `${hs.length} partes` : esc(shortName(hs[0].name))) : "MP3 ou M4B"}</small></span></button>
-              <button class="btn btn-soft" data-${hasYT ? "yt-open" : "yt-edit"}>${YT_ICO}<span><b>YouTube</b><small>${hasYT ? (b.ytTitle ? esc(shortName(b.ytTitle)) : "continuar") : "colar link"}</small></span></button>
+              <button class="btn btn-soft" data-${hasYT ? "yt-open" : "yt-edit"}>${YT_ICO}<span><b>YouTube</b><small>${hasYT ? "continuar" : "colar link"}</small></span></button>
             </div>
             ${msg ? `<small class="err-txt" role="alert">${esc(msg)}</small>` : `<small>${ytInfo ? esc(ytInfo) + " · " : ""}Arquivos não são salvos nem enviados${hasYT ? "; o link fica salvo no livro" : ""}.</small>`}
             ${hs || hasYT ? `<span class="yt-or">${hs ? `<button class="link" data-au-pick>Outros arquivos</button>` : ""}${hs && hasYT ? " · " : ""}${hasYT ? `<button class="link" data-yt-edit>Trocar o link</button>` : ""}</span>` : ""}`;
@@ -5780,7 +5779,7 @@ function openFocus(bookId) {
         e.preventDefault();
         const url = q("#yt-url").value.trim();
         if (!ytParse(url)) { paintRead("Esse não parece um link do YouTube. Copie o endereço do vídeo ou da playlist e cole aqui."); return; }
-        if (url !== b.yt) { b.yt = url; delete b.ytTitle; S.ytPos && delete S.ytPos[b.id]; if (YTS.bookId === b.id) ytFree(); save(); }
+        if (url !== b.yt) { b.yt = url; S.ytPos && delete S.ytPos[b.id]; if (YTS.bookId === b.id) ytFree(); save(); }
         ytForm = false; paintRead(); openYT();
       });
       paint(); paintRead();
