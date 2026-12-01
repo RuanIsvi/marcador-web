@@ -820,12 +820,38 @@ textarea.input { min-height: 170px; resize: vertical; line-height: 1.5; font-siz
 .src-pick .btn svg { flex: none; }
 .src-pick .btn b { font-size: 15.5px; }
 .src-pick .btn small { font-size: 12.5px; color: var(--ink-soft); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Bloqueio com senha ---------- */
+html.locked body > *:not(#lock):not(#splash) { visibility: hidden !important; }
+#lock { position: fixed; inset: 0; z-index: 300; background: var(--paper); display: grid; place-items: center; overflow: auto;
+  padding: calc(var(--sat) + 24px) max(24px, env(safe-area-inset-left, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)); }
+.lk { width: min(100%, 360px); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.lk .lk-mark { width: 44px; height: 58px; color: var(--accent); }
+.lk h1 { font-family: var(--display); font-size: 26px; margin: 4px 0 0; }
+.lk p { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+.lk form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.lk .input { text-align: center; font-size: 18px; letter-spacing: .08em; }
+.lk .btn { width: 100%; }
+.lk .lk-hint { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; width: 100%; color: var(--ink); }
+.lk .lk-err { color: var(--rose); font-weight: 600; min-height: 1.4em; }
+.lk .lk-links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.lk .lk-warn { background: color-mix(in srgb, var(--rose) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--rose) 35%, var(--line)); border-radius: 14px; padding: 14px 16px; text-align: left; color: var(--ink); }
+.lk .lk-warn ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-soft); }
+@keyframes lkShake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.lk form.shake { animation: lkShake .35s; }
+.lock-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.lock-card .lc-row { display: flex; align-items: center; gap: 10px; }
+.lock-card .lc-row svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.lock-warn { background: color-mix(in srgb, var(--rose) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--rose) 30%, var(--line)); border-radius: 14px; padding: 12px 14px; font-size: 14.5px; line-height: 1.5; }
+.lock-ok { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.45; cursor: pointer; }
+.lock-ok input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
 </style>
 
 <script>
 (function () {
   var t = "auto";
   try { t = localStorage.getItem("marcador.theme") || "auto"; } catch (e) {}
+  try { if (localStorage.getItem("marcador.lock")) document.documentElement.classList.add("locked"); } catch (e) {}
   var dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   try {
@@ -3566,6 +3592,10 @@ function openSettings() {
       <p class="muted small" style="margin:0">Plano B: um arquivo com todos os seus dados, para guardar onde quiser.</p>
       <div class="btn-row"><button class="btn btn-soft" data-export>Exportar backup</button><button class="btn btn-soft" data-import>Restaurar backup</button></div>
     </div>
+    <div class="field"><span>Bloqueio com senha</span>
+      <div class="lock-card" id="lock-box">${lockBoxHTML()}</div>
+      <div class="lock-slot"></div>
+    </div>
     <div class="confirm-slot"></div>
     <button class="btn btn-danger" data-wipe>Apagar todos os dados</button>
     <button class="privacy-link" data-privacy><span><b>Privacidade e dados</b><small>O que fica no aparelho e o que sai dele</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -3597,6 +3627,18 @@ function openSettings() {
         S.reminder = Object.assign({}, S.reminder, { time: remTime.value });
         save(); await scheduleReminders(); toast(`Lembrete às ${remTime.value}`);
       });
+      const wireBio = async () => {
+        const row = sh.querySelector("#bio-row"), cb = sh.querySelector("#bio-on");
+        if (!row || !cb) return;
+        row.hidden = !(await bioAvailable());
+        cb.addEventListener("change", async () => {
+          if (cb.checked) {
+            try { await bioEnable(); toast(`Pronto: dá para destravar com ${BIO_NAME}`); }
+            catch (e) { cb.checked = false; toast(e && e.name === "NotAllowedError" ? "Biometria cancelada" : "Este aparelho não deixou usar a biometria"); }
+          } else { bioDisable(); toast("Biometria desligada; vale só a senha"); }
+        });
+      };
+      wireBio(); sh._wireBio = wireBio;
       const birthIn = sh.querySelector("#g-birth");
       birthIn.addEventListener("change", () => {
         S.birth = /^\d{4}-\d{2}-\d{2}$/.test(birthIn.value) ? birthIn.value : ""; save(); applySeason(); render();
@@ -3684,6 +3726,24 @@ function openSettings() {
             } catch (err) { toast("Esse arquivo não é um backup do Marcador."); }
           };
           fi.click();
+        }
+        const lk = e.target.closest("[data-lock]");
+        if (lk) {
+          const refresh = () => { const bx = $("#lock-box", sh); if (bx) bx.innerHTML = lockBoxHTML(); if (sh._wireBio) sh._wireBio(); };
+          if (lk.dataset.lock === "create" || lk.dataset.lock === "change") { openLockSetup(refresh); return; }
+          if (lk.dataset.lock === "remove") {
+            const slot = $(".lock-slot", sh);
+            slot.innerHTML = `<form class="confirm-box" id="lock-rm" style="display:flex;flex-direction:column;gap:10px"><span>Digite a senha atual para remover o bloqueio.</span><input class="input" id="lock-rm-pw" type="password" autocomplete="current-password"><div class="btn-row"><button class="btn btn-soft" type="button" data-lock="rm-cancel">Cancelar</button><button class="btn btn-primary" type="submit">Remover</button></div></form>`;
+            $("#lock-rm-pw", sh).focus();
+            $("#lock-rm", sh).addEventListener("submit", async ev => {
+              ev.preventDefault();
+              if (!(await lockCheck($("#lock-rm-pw", sh).value))) { toast("Senha incorreta"); $("#lock-rm-pw", sh).value = ""; return; }
+              try { localStorage.removeItem(LOCK_KEY); } catch (x) {}
+              slot.innerHTML = ""; refresh(); toast("Bloqueio removido");
+            });
+            return;
+          }
+          if (lk.dataset.lock === "rm-cancel") { $(".lock-slot", sh).innerHTML = ""; return; }
         }
         if (e.target.closest("[data-wipe]")) {
           const ok = await inlineConfirm($(".confirm-slot", sh), { text: "Apagar todos os livros, metas e histórico? Isso não pode ser desfeito.", yes: "Apagar tudo", danger: true });
@@ -3979,6 +4039,8 @@ function openPrivacy() {
         <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
       <section><h3>Descobrir</h3>
         <p>Para as recomendações, o app pesquisa no Google Livros e na Open Library os <b>sobrenomes dos autores, os gêneros escolhidos e as séries</b> dos seus livros. A lista da sua estante, suas anotações e seu progresso não são enviados.</p></section>
+      <section><h3>Senha e biometria</h3>
+        <p>Se você criar uma senha, o app guarda só um resumo dela (não a senha), neste aparelho e fora do backup. A digital ou o Face ID são conferidos pelo próprio aparelho: o Marcador só recebe a resposta "é você". A senha tranca a abertura do app; ela não criptografa os dados.</p></section>
       <section><h3>Câmera</h3>
         <p>A câmera só é usada quando você toca em escanear o ISBN. A imagem é lida no próprio aparelho e não é gravada nem enviada: só o número do ISBN segue para a busca.</p></section>
       <section><h3>Compartilhar imagens</h3>
@@ -5574,6 +5636,202 @@ function openYouTube(b, onBack) {
 // pausar a sessão também pausa o vídeo
 function ytPause() { try { YTS.player && YTS.player.pauseVideo(); } catch (e) {} }
 
+/* =====================================================================
+   Bloqueio com senha (opcional)
+   A senha nunca é guardada: só um "resumo" (PBKDF2) com sal aleatório, neste aparelho.
+   Fica fora dos dados do app, então não vai para o backup nem para a nuvem.
+   Esqueceu? A única saída é apagar os dados deste aparelho (inclusive a conexão com a nuvem).
+   Observação honesta: é uma tranca da tela do app, não uma criptografia dos dados.
+   ===================================================================== */
+const LOCK_KEY = "marcador.lock", LOCK_AFTER = 5 * 60e3;
+const lockGet = () => { try { const v = localStorage.getItem(LOCK_KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+const lockOn = () => !!lockGet();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function lockHash(pw, salt, iter) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
+}
+async function lockSet(pw, hint) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iter = 150000;
+  const rec = { v: 1, salt: b64(salt), iter, hash: await lockHash(pw, salt, iter), hint: hint || "" };
+  localStorage.setItem(LOCK_KEY, JSON.stringify(rec));
+}
+async function lockCheck(pw) {
+  const r = lockGet(); if (!r) return true;
+  const h = await lockHash(pw, unb64(r.salt), r.iter);
+  let diff = h.length ^ r.hash.length; // comparação sem atalhos
+  for (let i = 0; i < Math.max(h.length, r.hash.length); i++) diff |= (h.charCodeAt(i) || 0) ^ (r.hash.charCodeAt(i) || 0);
+  return diff === 0;
+}
+// apaga tudo deste aparelho: livros, progresso, conexão com a nuvem e a própria senha
+async function wipeDevice() {
+  try { Object.keys(localStorage).filter(k => k.startsWith("marcador.")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  await new Promise(res => { try { const r = indexedDB.deleteDatabase(DB_NAME); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch (e) { res(); } setTimeout(res, 3000); });
+}
+const BIO_ICO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:22px;height:22px;margin-right:8px"><path d="M12 11v4"/><path d="M8.5 7.5A5 5 0 0 1 17 11v1.5a12 12 0 0 1-1 4.5"/><path d="M7 11v1a10 10 0 0 0 1.5 5.5"/><path d="M5.2 8.5A8 8 0 0 1 20 11v1"/><path d="M4 12v.5c0 2.2.6 4.3 1.6 6"/><path d="M12 11a1 1 0 0 0-1 1 14 14 0 0 1-1.6 6.5"/></svg>`;
+const LOCK_MARK = `<svg class="lk-mark" viewBox="0 0 44 58" aria-hidden="true"><path d="M4 4h36v50L22 42 4 54z" fill="currentColor"/><rect x="15" y="20" width="14" height="11" rx="2.5" fill="var(--paper)"/><path d="M18 20v-3a4 4 0 0 1 8 0v3" fill="none" stroke="var(--paper)" stroke-width="2.4"/></svg>`;
+/* Biometria (digital, Face ID, Touch ID) pelo WebAuthn: o próprio aparelho confere a pessoa.
+   É um atalho para destrancar; a senha continua valendo e é o caminho se a biometria falhar. */
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const BIO_NAME = IS_IOS ? "Face ID ou Touch ID" : "digital";
+async function bioAvailable() {
+  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }
+}
+async function bioEnable() {
+  const cred = await navigator.credentials.create({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    rp: { name: "Marcador", id: location.hostname },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "Marcador", displayName: "Marcador (este aparelho)" },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+    timeout: 60000, attestation: "none"
+  } });
+  const r = lockGet(); r.bio = b64(cred.rawId); localStorage.setItem(LOCK_KEY, JSON.stringify(r));
+}
+function bioDisable() { const r = lockGet(); if (r) { delete r.bio; localStorage.setItem(LOCK_KEY, JSON.stringify(r)); } }
+async function bioCheck() {
+  const r = lockGet(); if (!r || !r.bio) return false;
+  const a = await navigator.credentials.get({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname, timeout: 60000, userVerification: "required",
+    allowCredentials: [{ type: "public-key", id: unb64(r.bio), transports: ["internal"] }]
+  } });
+  if (!a || b64(a.rawId) !== r.bio) return false;
+  const flags = new Uint8Array(a.response.authenticatorData)[32];
+  return !!(flags & 0x04); // o aparelho confirmou a pessoa (digital/rosto), não só a presença
+}
+let lockBusy = null;
+function lockScreen() {
+  if (lockBusy) return lockBusy;
+  if (!lockOn()) { document.documentElement.classList.remove("locked"); return Promise.resolve(); }
+  document.documentElement.classList.add("locked");
+  lockBusy = new Promise(done => {
+    const el = document.createElement("div");
+    el.id = "lock"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Marcador bloqueado");
+    document.body.appendChild(el);
+    let fails = 0, waitUntil = 0, waitT = null, bioTried = false;
+    const tryBio = async (manual) => {
+      try { if (await bioCheck()) { unlock(); return; } } catch (e) { if (!manual) return; } // no iPhone a tentativa automática pode ser recusada sem toque: aí só espera o botão
+      const er = el.querySelector("#lk-err"); if (er && document.getElementById("lock")) er.textContent = `Não deu certo com a ${BIO_NAME}. Tente de novo ou use a senha.`;
+    };
+    const unlock = () => { el.remove(); document.documentElement.classList.remove("locked"); lockBusy = null; lockHiddenAt = 0; done(); };
+    const viewPw = (err = "") => {
+      const r = lockGet() || {};
+      el.innerHTML = `<div class="lk">${LOCK_MARK}<h1>Marcador</h1><p>Digite sua senha para abrir.</p>
+        ${r.bio ? `<button class="btn btn-primary" data-lk="bio">${BIO_ICO}Usar ${BIO_NAME}</button><p class="muted small" style="margin:0">ou digite a senha</p>` : ""}
+        <form id="lk-form" autocomplete="off"><input class="input" id="lk-pw" type="password" autocomplete="current-password" aria-label="Senha" placeholder="Senha"><button class="btn ${r.bio ? "btn-soft" : "btn-primary"}" type="submit" id="lk-go">Entrar</button></form>
+        <p class="lk-err" id="lk-err" role="alert">${esc(err)}</p>
+        <div class="lk-hint" id="lk-hint" hidden></div>
+        <div class="lk-links">${r.hint ? `<button class="link" data-lk="hint">Ver dica</button>` : ""}<button class="link" data-lk="forgot" style="color:var(--rose)">Esqueci a senha</button></div></div>`;
+      const pw = el.querySelector("#lk-pw");
+      if (!r.bio) setTimeout(() => pw.focus(), 60);
+      else if (!bioTried) { bioTried = true; setTimeout(tryBio, 350); } // pede a biometria sozinho ao abrir
+      const tickWait = () => {
+        const left = Math.ceil((waitUntil - Date.now()) / 1000), go = el.querySelector("#lk-go");
+        if (!go) return;
+        if (left > 0) { go.disabled = true; go.textContent = `Aguarde ${left} s`; waitT = setTimeout(tickWait, 500); }
+        else { go.disabled = false; go.textContent = "Entrar"; }
+      };
+      tickWait();
+      el.querySelector("#lk-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        if (Date.now() < waitUntil || !pw.value) return;
+        const go = el.querySelector("#lk-go"); go.disabled = true;
+        if (await lockCheck(pw.value)) { unlock(); return; }
+        fails++;
+        const f = el.querySelector("#lk-form"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
+        pw.value = ""; go.disabled = false;
+        el.querySelector("#lk-err").textContent = fails >= 5 ? "Muitas tentativas. Espere um pouco." : "Senha incorreta.";
+        if (fails >= 5) { waitUntil = Date.now() + 30000 * Math.pow(2, Math.min(3, fails - 5)); tickWait(); } // espera cresce a cada erro
+        pw.focus();
+      });
+    };
+    const viewForgot = () => {
+      clearTimeout(waitT);
+      el.innerHTML = `<div class="lk">${LOCK_MARK}<h1>Esqueceu a senha?</h1>
+        <div class="lk-warn"><b>Não há como recuperar a senha.</b> A única saída é apagar os dados do Marcador neste aparelho e começar do zero.
+          <ul><li>Livros, progresso, anotações e metas deste aparelho serão apagados.</li><li>A conexão com o backup na nuvem também. Seu backup no GitHub continua lá.</li><li>Depois, você pode restaurar um backup em arquivo ou reconectar o GitHub com o seu token.</li></ul></div>
+        <button class="btn btn-danger" data-lk="wipe1">Apagar tudo e recomeçar</button>
+        <button class="btn btn-soft" data-lk="back">Voltar e tentar de novo</button></div>`;
+    };
+    const viewConfirm = () => {
+      el.innerHTML = `<div class="lk">${LOCK_MARK}<h1>Tem certeza?</h1><p>Para confirmar, digite <b>APAGAR</b>.</p>
+        <form id="lk-wipe" autocomplete="off"><input class="input" id="lk-c" autocapitalize="characters" aria-label="Digite APAGAR"><button class="btn btn-danger" type="submit">Apagar tudo</button></form>
+        <button class="btn btn-soft" data-lk="back">Cancelar</button></div>`;
+      el.querySelector("#lk-wipe").addEventListener("submit", async e => {
+        e.preventDefault();
+        if (el.querySelector("#lk-c").value.trim().toUpperCase() !== "APAGAR") { el.querySelector("#lk-c").value = ""; return; }
+        el.innerHTML = `<div class="lk">${LOCK_MARK}<p>Apagando…</p></div>`;
+        await wipeDevice();
+        location.reload();
+      });
+      setTimeout(() => el.querySelector("#lk-c").focus(), 60);
+    };
+    el.addEventListener("click", e => {
+      const a = e.target.closest("[data-lk]"); if (!a) return;
+      const k = a.dataset.lk;
+      if (k === "bio") { tryBio(true); return; }
+      if (k === "hint") { const h = el.querySelector("#lk-hint"); h.hidden = !h.hidden; h.textContent = `Dica: ${(lockGet() || {}).hint || ""}`; }
+      else if (k === "forgot") viewForgot();
+      else if (k === "wipe1") viewConfirm();
+      else if (k === "back") viewPw();
+    });
+    viewPw();
+  });
+  return lockBusy;
+}
+// volta a pedir a senha quando o app fica mais de 5 min em segundo plano
+let lockHiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (!lockOn()) return;
+  if (document.hidden) lockHiddenAt = Date.now();
+  else if (lockHiddenAt && Date.now() - lockHiddenAt > LOCK_AFTER) lockScreen();
+});
+function lockBoxHTML() {
+  const ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+  return lockOn()
+    ? `<div class="lc-row">${ico}<span><b>Senha ativa</b><br><small class="muted">O app pede a senha ao abrir e depois de 5 min fora dele.</small></span></div>
+       <label class="toggle" id="bio-row" hidden><span><b>Usar ${BIO_NAME}</b><small>Destrava com a biometria do aparelho. A senha continua valendo.</small></span><input type="checkbox" id="bio-on" ${(lockGet() || {}).bio ? "checked" : ""}><i aria-hidden="true"></i></label>
+       <div class="btn-row"><button class="btn btn-soft" data-lock="change">Trocar senha</button><button class="btn btn-soft" data-lock="remove">Remover senha</button></div>`
+    : `<div class="lc-row">${ico}<span><small class="muted">Peça uma senha para abrir o Marcador neste aparelho.</small></span></div>
+       <button class="btn btn-soft" data-lock="create">Criar senha</button>`;
+}
+// criar ou trocar a senha
+function openLockSetup(onDone) {
+  const changing = lockOn();
+  const html = `
+    <div class="sheet-head"><div><span class="eyebrow">Ajustes</span><h2>${changing ? "Trocar senha" : "Criar senha"}</h2></div></div>
+    ${changing ? `<label class="field"><span>Senha atual</span><input class="input" id="ls-cur" type="password" autocomplete="current-password"></label>` : ""}
+    <label class="field"><span>Nova senha</span><input class="input" id="ls-pw" type="password" autocomplete="new-password" placeholder="No mínimo 4 caracteres"></label>
+    <label class="field"><span>Repita a senha</span><input class="input" id="ls-pw2" type="password" autocomplete="new-password"></label>
+    <label class="field"><span>Dica <small class="muted">(aparece na tela de senha)</small></span><input class="input" id="ls-hint" maxlength="80" placeholder="Algo que só você entenda"></label>
+    <div class="lock-warn"><b>Se você esquecer a senha, não há como recuperar.</b> O app terá que ser zerado neste aparelho e você só terá de volta o que estiver num backup.
+      <br><span class="muted">${cloudOn() ? `Seu backup na nuvem está ligado${CLOUD.last ? `, último em ${esc(new Date(CLOUD.last).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}` : ""}.` : "Você ainda não tem backup na nuvem. Exporte um backup em arquivo antes."}</span></div>
+    <label class="lock-ok"><input type="checkbox" id="ls-ok"><span>Entendi: se eu esquecer a senha, os dados deste aparelho serão apagados.</span></label>
+    <p class="muted small" style="margin:0">A senha protege a abertura do app neste aparelho. Ela não vai para o backup.</p>
+    <p class="lk-err small" id="ls-err" role="alert" style="color:var(--rose);font-weight:600;margin:0"></p>
+    <div class="btn-row"><button class="btn btn-soft" data-ls="cancel">Cancelar</button><button class="btn btn-primary" data-ls="save" disabled>Salvar senha</button></div>`;
+  openLayer(html, {
+    onMount: sh => {
+      const q = sel => sh.querySelector(sel), err = t => q("#ls-err").textContent = t;
+      q("#ls-ok").addEventListener("change", () => q('[data-ls="save"]').disabled = !q("#ls-ok").checked);
+      sh.addEventListener("click", async e => {
+        const a = e.target.closest("[data-ls]"); if (!a) return;
+        if (a.dataset.ls === "cancel") { closeLayer(); return; }
+        const pw = q("#ls-pw").value, pw2 = q("#ls-pw2").value, hint = q("#ls-hint").value.trim();
+        if (changing && !(await lockCheck(q("#ls-cur").value))) return err("A senha atual está incorreta.");
+        if (pw.length < 4) return err("A senha precisa ter pelo menos 4 caracteres.");
+        if (pw !== pw2) return err("As duas senhas não são iguais.");
+        if (hint && hint.toLowerCase().includes(pw.toLowerCase())) return err("A dica não pode conter a própria senha.");
+        a.disabled = true;
+        try { await lockSet(pw, hint); } catch (x) { a.disabled = false; return err("Não consegui salvar a senha neste navegador."); }
+        closeLayer(); toast(changing ? "Senha trocada" : "Senha criada. O app vai pedi-la ao abrir."); onDone && onDone();
+      });
+      setTimeout(() => (q("#ls-cur") || q("#ls-pw")).focus(), 80);
+    }
+  });
+}
+
 const PRESETS = [15, 25, 30, 45, 60];
 function openFocus(bookId) {
   if (S.focus && S.focus.bookId !== bookId) {
@@ -5986,6 +6244,8 @@ function hideSplash() {
   if (S.reminder && S.reminder.on) scheduleReminders();
   save();
   setTab("hoje");
+  if (lockOn()) { await hideSplash(); await lockScreen(); }
+  else document.documentElement.classList.remove("locked");
   const queue = [];
   if (S.seen.quote !== today()) queue.push({ kind: "quote" });
   queue.push(...pendingSummaries());
