@@ -845,6 +845,19 @@ html.locked body > *:not(#lock):not(#splash) { visibility: hidden !important; }
 .lock-warn { background: color-mix(in srgb, var(--rose) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--rose) 30%, var(--line)); border-radius: 14px; padding: 12px 14px; font-size: 14.5px; line-height: 1.5; }
 .lock-ok { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.45; cursor: pointer; }
 .lock-ok input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+
+/* ---------- Easter egg: arco-íris (3 toques no logo). Só acrescenta cores; não troca o tema ---------- */
+:root[data-pride] .brand-mark > svg:first-child path:first-child, :root[data-pride] .sp-mark > svg:first-child path:first-child { fill: url(#pride-flag); }
+:root[data-pride] .brand-mark > svg:first-child path:nth-child(2), :root[data-pride] .sp-mark > svg:first-child path:nth-child(2) { stroke: transparent; }
+:root[data-pride] .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: linear-gradient(90deg, #E40303, #FF8C00, #FFED00, #008026, #004DFF, #750787); opacity: .9; }
+:root[data-pride] .bar > i { background: linear-gradient(90deg, #E40303, #FF8C00, #FFED00, #008026, #004DFF, #750787); }
+:root[data-pride] .tab-ind { box-shadow: 0 0 18px var(--glow); }
+:root[data-pride] .tab-ind::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: linear-gradient(90deg, #E40303, #FF8C00, #FFED00, #008026, #004DFF, #750787);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+:root[data-pride] .fab { background: linear-gradient(135deg, #E40303, #FF8C00, #FFED00, #008026, #004DFF, #750787); color: #fff; }
+:root[data-pride] .fab svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.brand { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.pride-burst { position: fixed; inset: 0; z-index: 250; pointer-events: none; }
 </style>
 
 <script>
@@ -852,6 +865,7 @@ html.locked body > *:not(#lock):not(#splash) { visibility: hidden !important; }
   var t = "auto";
   try { t = localStorage.getItem("marcador.theme") || "auto"; } catch (e) {}
   try { if (localStorage.getItem("marcador.lock")) document.documentElement.classList.add("locked"); } catch (e) {}
+  try { if (localStorage.getItem("marcador.pride") === "1") document.documentElement.setAttribute("data-pride", ""); } catch (e) {}
   var dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   try {
@@ -866,6 +880,9 @@ html.locked body > *:not(#lock):not(#splash) { visibility: hidden !important; }
   } catch (e) {}
 })();
 </script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="pride-flag" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#E40303"/><stop offset=".1667" stop-color="#E40303"/><stop offset=".1667" stop-color="#FF8C00"/><stop offset=".3333" stop-color="#FF8C00"/><stop offset=".3333" stop-color="#FFED00"/><stop offset=".5" stop-color="#FFED00"/>
+  <stop offset=".5" stop-color="#008026"/><stop offset=".6667" stop-color="#008026"/><stop offset=".6667" stop-color="#004DFF"/><stop offset=".8333" stop-color="#004DFF"/><stop offset=".8333" stop-color="#750787"/><stop offset="1" stop-color="#750787"/></linearGradient></defs></svg>
 <div id="splash" aria-hidden="true">
   <div class="sp-in">
     <span class="sp-mark"><svg class="sp-logo" viewBox="0 0 18 26"><path d="M1 0h16v25l-8-6-8 6z" fill="var(--accent)"/><path d="M4 0v18" stroke="var(--gold)" stroke-width="1.5"/></svg><svg class="season-hat" viewBox="0 0 30 24" aria-hidden="true"><path d="M3.5 17.5 C4.6 9.5 9.6 4.2 16 4 C19.8 3.9 22.3 8.5 22.8 17.5 Z" fill="#C8352F"/><path d="M14.6 4.4 C20.6 2.8 26.2 6.4 27.2 12.6 L23.4 13.4 C22.8 10.2 21 8.4 18.2 8.8 Z" fill="#A92A25"/><path d="M7.6 8.6 C9.6 6.2 12.4 5 15.4 5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3" stroke-linecap="round"/><rect x="1.5" y="15" width="23" height="6.4" rx="3.2" fill="#FBF7EE"/><circle cx="25.6" cy="14" r="3.4" fill="#FBF7EE"/></svg><svg class="season-spark" viewBox="0 0 30 34" aria-hidden="true"><path class="sp1" d="M24 2l1.1 3.4L28.5 6.5 25.1 7.6 24 11l-1.1-3.4L19.5 6.5l3.4-1.1z"/><path class="sp2" d="M4 4l.8 2.3L7 7.1l-2.2.8L4 10.2l-.8-2.3L1 7.1l2.2-.8z"/><path class="sp3" d="M26.5 20l.7 2L29 22.7l-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/></svg><svg class="niver-hat" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 2 15 20H1z" fill="#6A4BC4"/><path d="M5.2 9.2 10 7.4M3.6 13.6l8.6-3.2M2.2 17.8 13.6 13.6" stroke="#F2C744" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="2.2" r="2.2" fill="#E9962E"/><rect x="0" y="18.6" width="16" height="3" rx="1.5" fill="#EE5D7A"/></svg><svg class="duo-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.4 10.3 19.9C4.2 14.4 0 10.6 0 6 0 2.6 2.6 0 6 0c1.9 0 3.8.9 5 2.3h2C14.2.9 16.1 0 18 0c3.4 0 6 2.6 6 6 0 4.6-4.2 8.4-10.3 13.9z"/></svg></span>
@@ -4712,6 +4729,7 @@ function celebrateSession(b, sec, dUnits) {
     : isDuo() ? ["#D9536F", "#F4A3B6", "#C2405C", "#FFC2D1", "#F08BA4", "#FFFFFF"]
     : seasonNow() === "reveillon" ? ["#C9A227", "#E6C462", "#F2D575", "#FFF1C4", "#B8892A", "#FFFFFF"]
     : seasonNow() === "natal" ? ["#C8352F", "#2E6B47", "#F2C744", "#FBF7EE", "#74C095", "#E5463C"]
+    : prideOn() ? PRIDE
     : ["--accent", "--gold", "--rose", "--blue"].map(v => css.getPropertyValue(v).trim()).filter(Boolean).concat(["#E9C46A", "#F4A6B8"]);
   // os confetes sobem do pé da tela e caem devagar
   const parts = reduce ? [] : Array.from({ length: 130 }, () => ({
@@ -5831,6 +5849,52 @@ function openLockSetup(onDone) {
     }
   });
 }
+
+/* =====================================================================
+   Easter egg: 3 toques no logo liga/desliga o arco-íris. Fica só neste aparelho (fora do backup)
+   e convive com os outros temas: Natal, Réveillon, aniversário e o de vocês continuam valendo.
+   ===================================================================== */
+const PRIDE = ["#E40303", "#FF8C00", "#FFED00", "#008026", "#004DFF", "#750787"];
+const prideOn = () => document.documentElement.hasAttribute("data-pride");
+function prideBurst() {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.createElement("canvas"); cv.className = "pride-burst"; document.body.appendChild(cv);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, ctx = cv.getContext("2d");
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  const ox = 40, oy = 40; // sai do logo
+  const parts = Array.from({ length: 110 }, (_, k) => {
+    const a = -.35 + Math.random() * 2.1, sp = 2 + Math.random() * 9;
+    return { x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, w: 6 + Math.random() * 5, h: 8 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: PRIDE[k % 6] };
+  });
+  const t0 = performance.now(), LIFE = 3200;
+  const frame = now => {
+    const t = now - t0; ctx.clearRect(0, 0, W, H);
+    for (const q of parts) {
+      q.vy = Math.min(q.vy + .12, 3.2); q.vx *= .99; q.x += q.vx; q.y += q.vy; q.r += q.vr;
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, t - LIFE + 800) / 800);
+      ctx.translate(q.x, q.y); ctx.rotate(q.r); ctx.fillStyle = q.c;
+      ctx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h * Math.abs(Math.cos(q.r * 1.6)) + 2); ctx.restore();
+    }
+    if (t < LIFE) requestAnimationFrame(frame); else cv.remove();
+  };
+  requestAnimationFrame(frame);
+}
+function prideToggle() {
+  const on = !prideOn();
+  if (on) document.documentElement.setAttribute("data-pride", ""); else document.documentElement.removeAttribute("data-pride");
+  try { localStorage.setItem("marcador.pride", on ? "1" : "0"); } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate(on ? [20, 30, 20, 30, 20] : 15); } catch (e) {}
+  if (on) { prideBurst(); toast("🏳️‍🌈 Ler é existir com orgulho"); } else toast("Arco-íris guardado. Toque 3 vezes no logo para voltar.");
+}
+(function prideTaps() {
+  const brand = document.querySelector(".topbar .brand"); if (!brand) return;
+  let n = 0, last = 0;
+  brand.addEventListener("click", () => {
+    const now = Date.now();
+    n = now - last < 600 ? n + 1 : 1; last = now;
+    if (n >= 3) { n = 0; prideToggle(); }
+  });
+})();
 
 const PRESETS = [15, 25, 30, 45, 60];
 function openFocus(bookId) {
