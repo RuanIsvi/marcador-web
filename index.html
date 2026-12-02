@@ -93,6 +93,8 @@
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 html, body { min-height: 100%; }
+/* nada pode passar da largura da tela: senão, ao trocar de aba deslizando, o navegador "alarga" a página e empurra a barra de baixo e o + para fora da tela */
+html, body { overflow-x: hidden; overflow-x: clip; }
 body {
   margin: 0;
   background: var(--paper);
