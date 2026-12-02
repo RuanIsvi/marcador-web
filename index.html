@@ -4168,7 +4168,7 @@ async function drawSummary(kind, key, format, tone, opts = {}) {
   }
 
   // área dos livros concluídos (descontando o espaço da frase e dos livros em andamento)
-  const footerH = st ? 70 : 54;
+  const footerH = st ? 104 : 84; // nome do app + endereço do site
   let prog = opts.progress ? d.progressed : [];
   let progH = prog.length ? (isYear ? (st ? 250 : 200) : (st ? 300 : 230)) : 0;
   let qLevel = 0, q = quoteLayout(x, opts.quote, opts.quoteBy, st, W, 0);
@@ -4205,8 +4205,11 @@ async function drawSummary(kind, key, format, tone, opts = {}) {
 
   // rodapé
   x.textAlign = "center"; x.fillStyle = SOFT; x.font = `600 22px "Source Sans 3", Arial, sans-serif`;
-  spaced(x, "MARCADOR", W / 2, bottomLimit, 6);
-  drawRibbon(x, W / 2 - 104, bottomLimit - 22, ACC, GOLD);
+  const fy = bottomLimit - (st ? 38 : 32);
+  spaced(x, "MARCADOR", W / 2, fy, 6);
+  drawRibbon(x, W / 2 - 104, fy - 22, ACC, GOLD);
+  x.fillStyle = SOFT; x.font = `400 ${st ? 24 : 22}px "Source Sans 3", Arial, sans-serif`;
+  spaced(x, "marcadorparaleitor.online", W / 2, bottomLimit, 1);
   return c;
 }
 function quoteLayout(x, text, by, st, W, level = 0) {
