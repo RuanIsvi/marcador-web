@@ -3598,11 +3598,12 @@ function openSettings() {
     <div class="goal-slot"></div>
     <button class="btn btn-primary" data-savegoals>Salvar metas</button>
     <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
-    ${isNative ? `<div class="field"><span>Lembrete de leitura</span>
-      <label class="toggle"><span><b>Me lembrar de ler</b><small>Um convite gentil no horário escolhido. Se você já leu no dia, ele não aparece.</small></span><input type="checkbox" id="rem-on" ${S.reminder && S.reminder.on ? "checked" : ""}><i aria-hidden="true"></i></label>
+    <div class="field"><span>Lembrete de leitura</span>
+      <label class="toggle"><span><b>Me lembrar de ler</b><small>${isNative ? "Um convite gentil no horário escolhido. Se você já leu no dia, ele não aparece." : "Um convite gentil no horário escolhido, só nos dias em que você ainda não registrou página nem usou o modo foco. Funciona junto com o backup na nuvem."}</small></span><input type="checkbox" id="rem-on" ${S.reminder && S.reminder.on ? "checked" : ""}><i aria-hidden="true"></i></label>
       <label class="field" id="rem-time-wrap" ${S.reminder && S.reminder.on ? "" : "hidden"}><span>Horário</span><input class="input" type="time" id="rem-time" value="${esc((S.reminder && S.reminder.time) || "21:00")}" style="max-width:160px"></label>
+      <div class="rem-slot">${!isNative && S.reminder && S.reminder.on && REMW.error && REM_MSG[REMW.error] ? `<p class="note err" style="margin:0">${REM_MSG[REMW.error]}</p>` : ""}</div>
     </div>
-    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">` : ""}
+    <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
     <div class="field"><span>Backup na nuvem (GitHub)</span>
       <div class="cl-card" id="cl-box">${cloudBoxHTML()}</div>
       <div class="cl-slot"></div>
@@ -3633,18 +3634,33 @@ function openSettings() {
       const sfx = $("#season-fx", sh);
       if (sfx) sfx.addEventListener("change", () => { if (isDuo()) S.duoFx = sfx.checked; else S.seasonFx = sfx.checked; save(); applySeason(); render(); });
       const remOn = $("#rem-on", sh), remTime = $("#rem-time", sh);
+      const remSlot = $(".rem-slot", sh);
+      const remNote = (t, bad = true) => { if (remSlot) remSlot.innerHTML = t ? `<p class="note ${bad ? "err" : ""}" style="margin:0">${t}</p>` : ""; };
+      const remResult = r => {
+        if (isNative) return r;
+        if (r === "ok" || r === "off" || r === "busy") { remNote(""); return r; }
+        // sem como funcionar (sem suporte, sem nuvem, sem permissão…): volta o botão para desligado
+        if (r !== "rede") { S.reminder.on = false; remOn.checked = false; $("#rem-time-wrap", sh).hidden = true; save(); }
+        remNote(REM_MSG[r] || REM_MSG.rede);
+        return r;
+      };
       if (remOn) remOn.addEventListener("change", async () => {
+        // no iPhone o pedido de permissão precisa sair direto do toque
+        if (!isNative && remOn.checked && webPushOk() && Notification.permission === "default" && !(isIOSDevice() && !isStandalone())) { try { await Notification.requestPermission(); } catch (e) {} }
         S.reminder = Object.assign({ time: "21:00" }, S.reminder, { on: remOn.checked });
         $("#rem-time-wrap", sh).hidden = !remOn.checked;
         save();
-        const r = await scheduleReminders(true);
-        if (remOn.checked && r === "denied") { S.reminder.on = false; remOn.checked = false; $("#rem-time-wrap", sh).hidden = true; save(); toast("Permita as notificações do Marcador nas configurações do Android"); }
-        else toast(remOn.checked ? `Lembrete ligado para as ${S.reminder.time}` : "Lembrete desligado");
+        if (!isNative && remOn.checked) remNote("Configurando o lembrete…", false);
+        const r = remResult(await scheduleReminders(true));
+        if (isNative && remOn.checked && r === "denied") { S.reminder.on = false; remOn.checked = false; $("#rem-time-wrap", sh).hidden = true; save(); toast("Permita as notificações do Marcador nas configurações do Android"); }
+        else if (r === "ok" || r === "off" || isNative) toast(remOn.checked ? `Lembrete ligado para as ${S.reminder.time}` : "Lembrete desligado");
       });
       if (remTime) remTime.addEventListener("change", async () => {
         if (!remTime.value) return;
         S.reminder = Object.assign({}, S.reminder, { time: remTime.value });
-        save(); await scheduleReminders(); toast(`Lembrete às ${remTime.value}`);
+        save();
+        const r = remResult(await scheduleReminders());
+        if (r === "ok" || isNative) toast(`Lembrete às ${remTime.value}`);
       });
       const wireBio = async () => {
         const row = sh.querySelector("#bio-row"), cb = sh.querySelector("#bio-on");
@@ -4054,6 +4070,8 @@ function openPrivacy() {
         <p>Livros, progresso, metas, sessões de leitura, anotações, coleções e o seu nome ficam guardados só neste aparelho. O criador do Marcador não recebe nenhuma dessas informações: o app não tem servidor, cadastro nem coleta de estatísticas.</p></section>
       <section><h3>Backup na nuvem (opcional)</h3>
         <p>Se você ativar, uma cópia dos seus dados é salva num repositório privado <b>da sua própria conta</b> do GitHub, com um token que só você tem. O token fica guardado só neste aparelho e nunca vai para dentro do backup. ${cloudOn() ? `Hoje o backup está ligado e vai para <b>${esc(CLOUD.repo)}</b>.` : "Hoje o backup na nuvem está desligado."}</p></section>
+      <section><h3>Lembrete de leitura (opcional)</h3>
+        <p>Na versão web, o lembrete é enviado por um agendamento que fica <b>no seu repositório de backup</b>. No horário escolhido, ele confere no backup se você já leu no dia; se não, manda a notificação pelo serviço de notificações do seu aparelho (Apple ou Google), que só repassa a mensagem criptografada. As chaves do lembrete ficam neste aparelho e no seu repositório privado.</p></section>
       <section><h3>Busca de livros</h3>
         <p>Quando você pesquisa um livro, o termo buscado (título, autor ou ISBN) é enviado ao Google Livros, à Open Library e à BrasilAPI para trazer os dados e a capa. Nenhuma outra informação sua é enviada.</p></section>
       <section><h3>Descobrir</h3>
@@ -4977,7 +4995,168 @@ function reminderText(dayIdx) {
 }
 let remTimer;
 function reminderSoon() { clearTimeout(remTimer); remTimer = setTimeout(scheduleReminders, 1500); }
+/* Lembrete na versão web.
+   Um site não consegue agendar notificação com o app fechado, então quem envia é um agendamento
+   (GitHub Actions) no repositório do backup na nuvem: no horário escolhido ele olha o backup e,
+   se não houver página nem sessão de foco no dia, manda uma notificação push para este aparelho. */
+const REM_CFG = "marcador-lembrete.json";
+const REM_WF = ".github/workflows/marcador-lembrete.yml";
+const REM_JS = ".github/marcador-lembrete.mjs";
+const REM_VER = 1;
+let REMW = { pub: "", priv: "", synced: "", error: "" }, remBusy = false;
+const webPushOk = () => !isNative && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOSDevice = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const REM_MSG = {
+  unsupported: "Este navegador não recebe notificações de sites. No Android, use o Chrome; no iPhone, o Safari com o Marcador na tela de início.",
+  instalar: "No iPhone, o lembrete só funciona com o Marcador na tela de início: no Safari, toque em Compartilhar › Adicionar à Tela de Início e abra o app por lá.",
+  nuvem: "O lembrete usa o seu backup na nuvem para saber se você já leu no dia. Conecte o backup (GitHub) logo abaixo e ligue o lembrete de novo.",
+  denied: "As notificações do Marcador estão bloqueadas. Libere nos ajustes do aparelho (ou do navegador) e ligue de novo.",
+  workflow: "Falta uma permissão no token do GitHub. Edite o token e marque também <b>Workflows: Read and write</b>; depois ligue o lembrete de novo.",
+  token: "O token do GitHub expirou. Atualize o backup na nuvem e ligue o lembrete de novo.",
+  rede: "Não consegui configurar o lembrete agora. O app tenta de novo na próxima vez que abrir."
+};
+const b64url = bytes => btoa(String.fromCharCode.apply(null, new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+async function remKeys() {
+  if (REMW.pub && REMW.priv) return;
+  const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  REMW.pub = b64url(await crypto.subtle.exportKey("raw", k.publicKey));
+  REMW.priv = (await crypto.subtle.exportKey("jwk", k.privateKey)).d;
+  await kvPut("remweb", REMW);
+}
+// horário escolhido (no fuso deste aparelho) convertido para o relógio UTC do GitHub
+function remCron(time) {
+  const [hh, mm] = (time || "21:00").split(":").map(Number);
+  const utc = ((hh * 60 + mm + new Date().getTimezoneOffset()) % 1440 + 1440) % 1440;
+  return `${utc % 60} ${Math.floor(utc / 60)} * * *`;
+}
+function remWorkflow(time) {
+  return `# Criado pelo Marcador. Envia o lembrete de leitura no horário escolhido no app.
+# Pode ser apagado com segurança: o app recria se o lembrete estiver ligado.
+name: Lembrete de leitura (Marcador)
+on:
+  schedule:
+    - cron: "${remCron(time)}" # ${time} no horário do seu aparelho
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: "Enviar agora, mesmo se você já leu hoje"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  lembrete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund web-push@3.6.7
+      - run: node ${REM_JS}
+        env:
+          TESTE: \${{ inputs.teste }}
+`;
+}
+const REM_SCRIPT = `// Criado pelo Marcador (versão ${REM_VER}). Lê o backup e, se ninguém leu hoje, manda o lembrete.
+import fs from "node:fs";
+import webpush from "web-push";
+
+const teste = process.env.TESTE === "true";
+const cfg = JSON.parse(fs.readFileSync("${REM_CFG}", "utf8"));
+if (!cfg.on && !teste) { console.log("Lembrete desligado no app."); process.exit(0); }
+let S = { books: [], log: [], sessions: [] };
+try { S = JSON.parse(fs.readFileSync("${CLOUD_FILE}", "utf8")); } catch (e) { console.log("Backup não encontrado; seguindo sem ele."); }
+
+const tz = cfg.tz || "America/Sao_Paulo";
+const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(p => [p.type, p.value]));
+const hoje = \`\${parts.year}-\${parts.month}-\${parts.day}\`;
+const agora = Number(parts.hour) * 60 + Number(parts.minute);
+const [hh, mm] = String(cfg.time || "21:00").split(":").map(Number);
+if (!teste && agora < hh * 60 + mm - 10) { console.log("Ainda não chegou o horário do lembrete."); process.exit(0); }
+
+const leuHoje = (S.log || []).some(l => l.date === hoje && ((l.pages || 0) > 0 || (l.pct || 0) > 0)) || (S.sessions || []).some(x => x.date === hoje && (x.seconds || 0) > 0);
+if (leuHoje && !teste) { console.log("Já leu hoje. Nada a enviar."); process.exit(0); }
+
+const fmtOf = b => b.format === "kindle" ? "digital" : (["fisico", "digital", "audio"].includes(b.format) ? b.format : "fisico");
+const unitOf = b => { const f = fmtOf(b); if (f === "fisico") return "pagina"; if (f === "digital") return b.unit === "pagina" ? "pagina" : "pct"; return b.unit === "cap" ? "cap" : "pct"; };
+const n = v => Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+const d = new Date(hoje + "T12:00:00Z");
+const dia = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5);
+const cur = (S.books || []).filter(b => b.status === "lendo" || b.status === "relendo").sort((a, c) => (c.updatedAt || 0) - (a.updatedAt || 0))[0];
+let pool;
+if (cur) {
+  const u = unitOf(cur), t = \`“\${cur.title}”\`;
+  const onde = u === "pct" ? \`nos \${n(cur.progress)}%\` : u === "cap" ? (cur.progress ? \`no capítulo \${n(cur.progress)}\` : "no primeiro capítulo") : (cur.progress ? \`na página \${n(cur.progress)}\` : "na primeira página");
+  pool = fmtOf(cur) === "audio"
+    ? [\`Que tal ouvir um pouco de \${t} hoje?\`, \`\${t} está te esperando \${onde}.\`, \`Fones no ouvido e \${t}. Bora?\`, \`Dez minutinhos ouvindo \${t} já deixam o dia mais bonito.\`, \`Hora de desacelerar: \${t} continua \${onde}.\`]
+    : [\`Que tal umas páginas de \${t} hoje?\`, \`\${t} está te esperando \${onde}.\`, \`Um café, um canto tranquilo e \${t}. Bora?\`, \`Dez minutinhos com \${t} já deixam o dia mais bonito.\`, \`Hora de desacelerar: \${t} continua \${onde}.\`];
+} else {
+  pool = ["Hora de desacelerar com uma boa história.", "Um livro, um cantinho e alguns minutos só seus.", "Que tal escolher a próxima leitura hoje?", "Ler um pouquinho hoje? Seu próximo livro pode estar na estante."];
+}
+const body = pool[dia % pool.length];
+
+webpush.setVapidDetails(cfg.vapid.subject, cfg.vapid.publicKey, cfg.vapid.privateKey);
+try {
+  await webpush.sendNotification(cfg.subscription, JSON.stringify({ title: "Hora da leitura", body, tag: "marcador-lembrete" }), { TTL: 4 * 3600, urgency: "normal" });
+  console.log("Lembrete enviado: " + body);
+} catch (e) {
+  if (e.statusCode === 404 || e.statusCode === 410) { console.log("A inscrição deste aparelho expirou. Abra o Marcador para renovar."); process.exit(0); }
+  console.error("Falha ao enviar:", e.statusCode || "", e.body || e.message);
+  process.exit(1);
+}
+`;
+// grava um arquivo no repositório do backup (só se mudou)
+async function ghPutText(path, text, message) {
+  const url = `/repos/${CLOUD.repo}/contents/${path}`;
+  const g = await gh(url);
+  let sha = "";
+  if (g.status === 200) {
+    const j = await g.json(); sha = j.sha;
+    try { if (new TextDecoder().decode(Uint8Array.from(atob((j.content || "").replace(/\n/g, "")), c => c.charCodeAt(0))) === text) return; } catch (e) {}
+  } else if (g.status !== 404) throw ghErr(g.status);
+  const r = await gh(url, { method: "PUT", body: Object.assign({ message, content: b64utf8(text) }, sha ? { sha } : {}) });
+  if (r.status !== 200 && r.status !== 201) throw ghErr(r.status);
+}
+async function webReminderSync(askPermission) {
+  const r = S.reminder || {};
+  if (!webPushOk()) return r.on ? "unsupported" : "off";
+  if (!r.on) {
+    // desligou: avisa o agendamento (se ele já existir) para não mandar mais nada
+    if (REMW.synced && REMW.synced !== "off" && cloudOn()) {
+      try { const g = await gh(`/repos/${CLOUD.repo}/contents/${REM_CFG}`, { raw: true }); if (g.status === 200) { const c = JSON.parse(await g.text()); c.on = false; await ghPutText(REM_CFG, JSON.stringify(c, null, 2), "Lembrete de leitura desligado"); } REMW.synced = "off"; kvPut("remweb", REMW); } catch (e) {}
+    }
+    return "off";
+  }
+  if (isIOSDevice() && !isStandalone()) return "instalar";
+  if (!cloudOn()) return "nuvem";
+  if (Notification.permission === "default" && askPermission) { try { await Notification.requestPermission(); } catch (e) {} }
+  if (Notification.permission !== "granted") return "denied";
+  if (remBusy) return "busy";
+  remBusy = true;
+  try {
+    await remKeys();
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey && b64url(sub.options.applicationServerKey) !== REMW.pub) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64url(REMW.pub) });
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || "America/Sao_Paulo";
+    const cfg = { on: true, time: r.time || "21:00", tz, subscription: sub.toJSON(), vapid: { subject: "https://marcadorparaleitor.online", publicKey: REMW.pub, privateKey: REMW.priv } };
+    const key = hashStr(JSON.stringify(cfg) + "|" + remCron(cfg.time) + "|" + REM_VER + "|" + CLOUD.repo);
+    if (key === REMW.synced) return "ok";
+    await ghPutText(REM_JS, REM_SCRIPT, "Lembrete de leitura: script");
+    try { await ghPutText(REM_WF, remWorkflow(cfg.time), `Lembrete de leitura às ${cfg.time}`); }
+    catch (e) { if (e.code === "token") throw e; throw Object.assign(new Error("workflow"), { code: "workflow" }); }
+    await ghPutText(REM_CFG, JSON.stringify(cfg, null, 2), `Lembrete de leitura às ${cfg.time}`);
+    Object.assign(REMW, { synced: key, error: "" }); kvPut("remweb", REMW);
+    return "ok";
+  } catch (e) {
+    REMW.error = e.code === "workflow" || e.code === "token" ? e.code : "rede"; kvPut("remweb", REMW);
+    return REMW.error;
+  } finally { remBusy = false; }
+}
 async function scheduleReminders(askPermission) {
+  if (!isNative) return webReminderSync(askPermission);
   const LN = Plug("LocalNotifications");
   if (!LN) return "unsupported";
   try {
@@ -6305,6 +6484,7 @@ function hideSplash() {
   if (saved && Array.isArray(saved.books)) S = Object.assign(defaultState(), saved, { seen: Object.assign(defaultState().seen, saved.seen || {}), sessions: saved.sessions || [], notes: saved.notes || [], collections: saved.collections || [], reminder: Object.assign({ on: false, time: "21:00" }, saved.reminder || {}) });
   applyTheme();
   try { const c = await kvGet("cloud"); if (c) CLOUD = Object.assign(CLOUD, c); } catch (e) {}
+  try { const w = await kvGet("remweb"); if (w) REMW = Object.assign(REMW, w); } catch (e) {}
   if (cloudOn() && CLOUD.auto && CLOUD.dirty) setTimeout(() => cloudBackup(), 5000);
   if (!isNative && !window.MARCADOR_WEB && !S.books.length && !S.demoDismissed) seedDemo();
   normalizeAll();
