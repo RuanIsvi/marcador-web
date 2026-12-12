@@ -895,8 +895,9 @@ html.locked body > *:not(#lock):not(#splash) { visibility: hidden !important; }
 :root[data-pride] .tab-ind { box-shadow: 0 0 18px var(--glow); }
 :root[data-pride] .tab-ind::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: linear-gradient(90deg, #E40303, #FF8C00, #FFED00, #008026, #004DFF, #750787);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-:root[data-pride] .fab { background: linear-gradient(135deg, #E40303, #FF8C00, #FFED00, #008026, #004DFF, #750787); color: #fff; }
-:root[data-pride] .fab svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+/* no modo pride, o botão do marcador ganha a bandeira em faixas verticais atrás do ícone */
+:root[data-pride] .fab { background: linear-gradient(90deg, #E40303 0 16.67%, #FF8C00 0 33.33%, #FFED00 0 50%, #008026 0 66.67%, #004DFF 0 83.33%, #750787 0); color: #fff; }
+:root[data-pride] .fab svg { filter: drop-shadow(0 0 1px rgba(0,0,0,.55)) drop-shadow(0 1px 3px rgba(0,0,0,.45)); } /* contorno leve para o branco não sumir no amarelo */
 .brand { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .pride-burst { position: fixed; inset: 0; z-index: 250; pointer-events: none; }
 </style>
