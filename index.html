@@ -256,8 +256,12 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   display: grid; place-items: center;
   box-shadow: 0 6px 18px var(--fab-shadow);
 }
-.fab svg { width: 24px; height: 24px; transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
-.fab[aria-expanded="true"] svg { transform: rotate(45deg); }
+/* ícone do botão: o marcador do logo, em branco; com o menu aberto ele vira um × */
+.fab svg { grid-area: 1 / 1; width: 24px; height: 24px; transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .18s; }
+.fab .fab-mark { width: 16px; height: 23px; }
+.fab .fab-x { opacity: 0; transform: rotate(-90deg) scale(.6); }
+.fab[aria-expanded="true"] .fab-mark { opacity: 0; transform: scale(.6); }
+.fab[aria-expanded="true"] .fab-x { opacity: 1; transform: none; }
 .fab { transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .18s; }
 .fab.away { transform: translateY(24px) scale(.85); opacity: 0; pointer-events: none; }
 /* menu do botão + (speed dial) */
@@ -948,7 +952,7 @@ html.locked body > *:not(#lock):not(#splash) { visibility: hidden !important; }
   <button data-dial="notes" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Anotações</button>
   <button data-dial="book" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg>Livro</button>
 </div>
-<button class="fab" id="fab" aria-label="Adicionar" aria-expanded="false" aria-controls="dial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="fab" id="fab" aria-label="Adicionar" aria-expanded="false" aria-controls="dial"><svg class="fab-mark" viewBox="0 0 18 26" aria-hidden="true"><path d="M1 0h16v25l-8-6-8 6z" fill="#fff"/></svg><svg class="fab-x" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 
 <nav class="tabbar has-ind" aria-label="Seções">
   <div class="tabbar-in"><span class="tab-ind" aria-hidden="true"></span>
