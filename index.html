@@ -167,7 +167,7 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 }
 .tabbar-in { position: relative; height: var(--nav-h); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; gap: 4px; touch-action: pan-y; }
 /* destaque que desliza entre as abas (e acompanha o dedo quando se arrasta na barra) */
-.tab-ind { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4); border-radius: 18px; pointer-events: none; z-index: 0;
+.tab-ind { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px - var(--fabw, 0px)) / 4); border-radius: 18px; pointer-events: none; z-index: 0;
   background: radial-gradient(120% 140% at 50% 30%, var(--glow) 0%, transparent 70%);
   box-shadow: inset 0 0 0 1px var(--glow-ring), 0 0 18px var(--glow);
   transform: translateX(calc(var(--i, 1) * (100% + 4px)));
@@ -227,9 +227,22 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .tabbar.mini .tab[aria-current="page"] { font-size: 0; gap: 0; animation: tabmini .3s ease both; }
   .tabbar.mini .tab[aria-current="page"] svg { transform: none; }
   @keyframes tabmini { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+  /* o + mora dentro da barra, na ponta direita; ao rolar vira um quadradinho solto à direita */
+  .tabbar-in { --fabw: 58px; padding-right: calc(6px + var(--fabw)); }
+  .tabbar.mini .tabbar-in { --fabw: 0px; padding-right: 4px; }
+  :root .fab {
+    --bar-r: max(14px, calc(var(--sar) + 14px), calc((100vw - 520px) / 2));
+    right: calc(var(--bar-r) + 7px); bottom: calc(var(--sab) + var(--nav-gap) + 7px);
+    width: 54px; height: 54px; border-radius: 18px;
+    box-shadow: 0 3px 10px var(--fab-shadow);
+    transition: right .38s cubic-bezier(.2, .8, .2, 1), bottom .38s cubic-bezier(.2, .8, .2, 1), width .38s cubic-bezier(.2, .8, .2, 1),
+      height .38s cubic-bezier(.2, .8, .2, 1), box-shadow .38s ease, transform .22s cubic-bezier(.2, .8, .2, 1), opacity .18s;
+  }
+  :root .fab.mini { right: var(--bar-r); bottom: calc(var(--sab) + var(--nav-gap)); width: 58px; height: 58px; box-shadow: 0 6px 18px var(--fab-shadow); }
+  :root .dial { right: max(14px, calc(var(--sar) + 14px), calc((100vw - 520px) / 2)); bottom: calc(var(--nav-h) + var(--nav-gap) + var(--sab) + 16px); }
 }
 @media (max-width: 999px) and (prefers-reduced-motion: reduce) {
-  .tabbar, .tabbar-in { transition: none; }
+  .tabbar, .tabbar-in, :root .fab { transition: none; }
   .tabbar.mini .tab[aria-current="page"] { animation: none; }
 }
 .fab {
@@ -1625,6 +1638,7 @@ function setDial(on) {
   $$("#dial button").forEach(b => b.tabIndex = on ? 0 : -1);
   $("#fab").setAttribute("aria-expanded", on ? "true" : "false");
   $("#fab").setAttribute("aria-label", on ? "Fechar" : "Adicionar");
+  if (on) { $("#fab").classList.remove("mini"); $(".tabbar").classList.remove("mini"); } // o menu abre com a barra inteira
 }
 function openDial() {
   if (dialOpen) return;
@@ -1675,7 +1689,7 @@ function setTab(t) {
   v.classList.remove("in-l", "in-r", "snap"); v.style.transform = v.style.opacity = "";
   if (from !== to && from >= 0 && to >= 0) { void v.offsetWidth; v.classList.add(to > from ? "in-r" : "in-l"); }
   if (t === "descobrir" && DISC.state === "error") DISC.state = "idle";
-  $("#fab").classList.remove("away"); $(".tabbar").classList.remove("mini"); lastScrollY = 0;
+  $("#fab").classList.remove("away", "mini"); $(".tabbar").classList.remove("mini"); lastScrollY = 0;
   $$(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
   $(".tabbar-in").style.setProperty("--i", Math.max(0, TAB_ORDER.indexOf(t)));
   render();
@@ -1736,7 +1750,7 @@ function setTab(t) {
   const bar = document.querySelector(".tabbar"), inner = bar.querySelector(".tabbar-in");
   let d = null, skipClick = 0;
   const posAt = x => {
-    const r = inner.getBoundingClientRect(), w = (r.width - 24) / 4;
+    const r = inner.getBoundingClientRect(), w = (r.width - 24 - (parseFloat(getComputedStyle(inner).getPropertyValue("--fabw")) || 0)) / 4;
     return Math.max(0, Math.min(3, (x - r.left - 6 - w / 2) / (w + 4)));
   };
   const mark = i => inner.querySelectorAll(".tab").forEach((b, k) => b.style.color = k === Math.round(i) ? "var(--accent)" : "");
@@ -6480,12 +6494,12 @@ let lastScrollY = 0;
 window.addEventListener("scroll", () => {
   const yy = window.scrollY, fab = $("#fab"), bar = $(".tabbar");
   const atEnd = window.innerHeight + yy >= document.documentElement.scrollHeight - 8;
-  if (dialOpen || yy < 80 || atEnd) fab.classList.remove("away");
+  if (!IS_DESK() || dialOpen || yy < 80 || atEnd) fab.classList.remove("away"); // no celular o + não some: vai junto com a barra
   else if (yy > lastScrollY + 6) fab.classList.add("away");
   else if (yy < lastScrollY - 6) fab.classList.remove("away");
-  if (IS_DESK() || dialOpen || yy < 80) bar.classList.remove("mini");
-  else if (yy > lastScrollY + 6) bar.classList.add("mini");
-  else if (yy < lastScrollY - 6) bar.classList.remove("mini");
+  if (IS_DESK() || dialOpen || yy < 80) { bar.classList.remove("mini"); fab.classList.remove("mini"); }
+  else if (yy > lastScrollY + 6) { bar.classList.add("mini"); fab.classList.add("mini"); }
+  else if (yy < lastScrollY - 6) { bar.classList.remove("mini"); fab.classList.remove("mini"); }
   if (Math.abs(yy - lastScrollY) > 6 || yy < 80) lastScrollY = yy;
 }, { passive: true });
 // tocar no quadrado recolhido abre a barra de novo (sem trocar de aba nem voltar ao topo)
@@ -6493,9 +6507,9 @@ $(".tabbar").addEventListener("click", e => {
   const bar = e.currentTarget;
   if (!bar.classList.contains("mini")) return;
   e.preventDefault(); e.stopPropagation();
-  bar.classList.remove("mini");
+  bar.classList.remove("mini"); $("#fab").classList.remove("mini");
 }, true);
-DESK_MQ.addEventListener && DESK_MQ.addEventListener("change", () => $(".tabbar").classList.remove("mini"));
+DESK_MQ.addEventListener && DESK_MQ.addEventListener("change", () => { $(".tabbar").classList.remove("mini"); $("#fab").classList.remove("mini", "away"); });
 $("#btn-settings").addEventListener("click", () => openSettings());
 
 // a abertura fica pelo menos ~1,3 s (0,6 s com animações reduzidas) e some antes da frase do dia
