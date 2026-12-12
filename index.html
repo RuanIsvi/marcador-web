@@ -898,8 +898,8 @@ html.locked body > *:not(#lock):not(#splash) { visibility: hidden !important; }
 /* no modo pride, o botão do marcador ganha a bandeira em faixas verticais atrás do ícone */
 :root[data-pride] .fab { --st: 3px; color: #fff;
   background: linear-gradient(90deg, #E40303 0 var(--st), #FF8C00 0 calc(var(--st) * 2), #FFED00 0 calc(var(--st) * 3),
-    rgba(255,255,255,.55) 0 calc(var(--st) * 3 + 1.5px), var(--accent) 0 calc(100% - var(--st) * 3 - 1.5px), rgba(255,255,255,.55) 0 calc(100% - var(--st) * 3),
-    #008026 0 calc(100% - var(--st) * 2), #004DFF 0 calc(100% - var(--st)), #750787 0); } /* linha clara separa o verde da bandeira do verde do app */
+    var(--accent) 0 calc(100% - var(--st) * 3), #004DFF 0 calc(100% - var(--st) * 1.5), #750787 0); }
+/* sem o verde da bandeira (ele brigava com o verde do app): à direita só azul e roxo, um pouco mais largos para as bordas ficarem simétricas */
 :root[data-pride] .fab svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); } /* fundo verde do app no centro, bandeira em filetes nas bordas */
 .brand { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .pride-burst { position: fixed; inset: 0; z-index: 250; pointer-events: none; }
