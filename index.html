@@ -228,12 +228,14 @@ section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .tabbar.mini .tab[aria-current="page"] svg { transform: none; }
   @keyframes tabmini { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
   /* o + mora dentro da barra, na ponta direita; ao rolar vira um quadradinho solto à direita */
-  .tabbar-in { --fabw: 58px; padding-right: calc(6px + var(--fabw)); }
+  /* colunas sempre iguais (senão um rótulo comprido estica a sua e o destaque sai do lugar) */
+  .tabbar-in { --fabw: 54px; padding-right: calc(6px + var(--fabw)); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tab { padding: 0; white-space: nowrap; font-size: clamp(10.5px, 3.05vw, 12.5px); letter-spacing: -0.01em; }
   .tabbar.mini .tabbar-in { --fabw: 0px; padding-right: 4px; }
   :root .fab {
     --bar-r: max(14px, calc(var(--sar) + 14px), calc((100vw - 520px) / 2));
-    right: calc(var(--bar-r) + 7px); bottom: calc(var(--sab) + var(--nav-gap) + 7px);
-    width: 54px; height: 54px; border-radius: 18px;
+    right: calc(var(--bar-r) + 9px); bottom: calc(var(--sab) + var(--nav-gap) + 9px);
+    width: 50px; height: 50px; border-radius: 16px;
     box-shadow: 0 3px 10px var(--fab-shadow);
     transition: right .38s cubic-bezier(.2, .8, .2, 1), bottom .38s cubic-bezier(.2, .8, .2, 1), width .38s cubic-bezier(.2, .8, .2, 1),
       height .38s cubic-bezier(.2, .8, .2, 1), box-shadow .38s ease, transform .22s cubic-bezier(.2, .8, .2, 1), opacity .18s;
